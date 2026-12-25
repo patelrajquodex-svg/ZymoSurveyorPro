@@ -17,7 +17,12 @@ let muted = false;
 try { muted = localStorage.getItem(KEY) === 'off'; } catch { /* sounds stay on for this visit */ }
 set({ volume: 0.45, theme: 'soft', muted });
 
+/** Sent when work goes through, so the logo can shake hands on it. It is silent, and also runs with sounds off. */
+export const ON_DEAL = 'zymo-deal';
+const DEALS: (keyof typeof CUES)[] = ['approve', 'complete', 'paid', 'unlocked'];
+
 export const cue = (name: keyof typeof CUES) => {
+  if (DEALS.includes(name)) window.dispatchEvent(new Event(ON_DEAL));
   if (muted) return;
   try { CUES[name](); } catch { /* a browser without audio still works */ }
 };

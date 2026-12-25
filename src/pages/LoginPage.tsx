@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { findSuperAdmin } from '../auth/superAdmins';
 import { AuthenticatorStep } from '../components/AuthenticatorStep';
+import { Logo } from '../components/Logo';
 import { RoadScene } from '../components/Road';
 import { Icon } from '../components/ui';
 import { useApp } from '../store/AppContext';
@@ -63,10 +64,10 @@ export const LoginPage: React.FC = () => {
       <main className="staff-card">
         <div className="staff-photo">
           <img src="/brand/login-photo.jpg" alt="A Zymo reviewer talking with a tradesman at her desk" />
-          <img src="/brand/logo-tile.png" alt="Zymo" className="staff-tile" />
         </div>
         <div className="staff-form">
-          <h1 className="login-title">zymo portal</h1>
+          <Logo tagline intro className="w-[250px]" />
+          <h1 className="login-title mt-9">Staff login</h1>
           <p className="muted mb-7 mt-2">Check survey batches before points are paid</p>
           <form onSubmit={submit} className="space-y-4">
             <div className="login-roles" role="group" aria-label="Role">
@@ -110,7 +111,7 @@ export const SuperLoginPage: React.FC = () => {
     <main className="super-login">
       <div className="super-scene"><RoadScene /></div>
       <div className="super-form">
-        <p className="flex items-center gap-2.5 font-medium"><img src="/brand/logo.png" alt="" className="h-6" /> zymo portal</p>
+        <Logo tagline intro className="w-[250px]" />
         <h1 className="login-title mt-10">The last check before points are paid</h1>
         <p className="super-sub">Super Admin login, protected by Google Authenticator</p>
         {needsCode && account ? (

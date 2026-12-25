@@ -5,6 +5,7 @@ import { menuFor, pagesFor } from '../nav';
 import type { NavGroup } from '../nav';
 import { useApp, useUser } from '../store/AppContext';
 import { Caps, Keyboard } from './Keyboard';
+import { Logo } from './Logo';
 import { usePopup } from './table';
 import { Roll, SoundButton, ThemeSwitch } from './Touch';
 import { Avatar, Icon } from './ui';
@@ -107,14 +108,14 @@ export const PortalLayout: React.FC = () => {
   const groups = menuFor(user.role);
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 masthead flex h-16 items-center gap-3 px-4 sm:px-6" >
-        <button type="button" className="btn btn-outline btn-icon xl:hidden" aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)}><Icon name="list" className="text-xl" /></button>
-        <Link to="/dashboard" className="flex items-center gap-3">
-          <img src="/brand/logo.png" alt="" className="h-7" />
-          <span className="leading-tight"><span className="block text-lg font-semibold leading-tight">Zymo</span><span className="block text-xs opacity-70">{user.roleLabel}</span></span>
+      <header className="sticky top-0 z-30 masthead flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-6">
+        <button type="button" className="btn btn-outline btn-icon shrink-0 xl:hidden" aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)}><Icon name="list" className="text-xl" /></button>
+        <Link to="/dashboard" className="flex h-9 items-center gap-3">
+          <Logo className="h-[20px] sm:h-[26px]" />
+          <span className="role-tag">{user.roleLabel}</span>
         </Link>
         <nav className="mx-auto hidden items-center gap-1 xl:flex" aria-label="Main">{groups.map((g) => <Group key={g.label} group={g} />)}</nav>
-        <div className="ml-auto flex items-center gap-3 xl:ml-0">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-3 xl:ml-0">
           {user.role !== 'super_admin' && (
             <span className="points hidden sm:flex">
               <Icon name="wallet2" />
@@ -123,7 +124,7 @@ export const PortalLayout: React.FC = () => {
             </span>
           )}
           <button type="button" className="find" aria-label="Search pages, records and actions" aria-keyshortcuts="Control+K Meta+K" title="Search pages, records and actions" onClick={() => setPanel('menu')}><Icon name="search" /><span>Search</span><Caps keys="$mod+k" /></button>
-          <SoundButton />
+          <span className="hidden sm:block"><SoundButton /></span>
           <ThemeSwitch />
           <Bell />
           <Account onKeys={() => setPanel('help')} />
