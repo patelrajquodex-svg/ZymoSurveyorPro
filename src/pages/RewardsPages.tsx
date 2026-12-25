@@ -1,142 +1,81 @@
 import React, { useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { DataTable, MiniPager, usePager } from '../components/table';
+import { Field, Icon, Modal } from '../components/ui';
+import { conversionFor, dmy, findPerson, newId, nowIso, wallet } from '../data/model';
+import { useApp, useUser } from '../store/AppContext';
+import { ring } from './BatchDetailsPage';
 
-export const RedeemPointsPage: React.FC = () => {
-  const { rewardSettings, createRedeemRequest, redeemRequests } = useApp();
-  const [points, setPoints] = useState(250);
-  const [upiId, setUpiId] = useState('harry@okaxis');
-
-  const availablePoints = 1450;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (points < rewardSettings.minRedeemPoints) return;
-    createRedeemRequest(points, upiId);
-  };
-
-  return (
-    <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="font-headline text-headline-lg font-bold">Redeem Points</h1>
-        <p className="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">
-          Convert your earned validation points directly to your verified UPI ID.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline">
-          <p className="text-label-sm uppercase text-light-on-surface-muted">Available Balance</p>
-          <p className="font-display text-headline-lg font-bold text-brand-lime mt-1">
-            {availablePoints} pts
-          </p>
-        </div>
-        <div className="p-4 rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline">
-          <p className="text-label-sm uppercase text-light-on-surface-muted">Min Redeem</p>
-          <p className="font-display text-headline-lg font-bold mt-1">
-            {rewardSettings.minRedeemPoints} pts
-          </p>
-        </div>
-        <div className="p-4 rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline">
-          <p className="text-label-sm uppercase text-light-on-surface-muted">Conversion Rate</p>
-          <p className="font-display text-headline-lg font-bold mt-1">
-            1 pt = ₹{rewardSettings.conversionRateInr}
-          </p>
-        </div>
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        className="p-6 rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline space-y-4"
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-body-sm">
-          <div>
-            <label className="block text-label-md mb-1">Points to Redeem</label>
-            <input
-              type="number"
-              min={rewardSettings.minRedeemPoints}
-              max={availablePoints}
-              value={points}
-              onChange={(e) => setPoints(Number(e.target.value))}
-              className="w-full rounded border-light-outline-strong dark:border-dark-outline-strong bg-light-surface-subtle dark:bg-dark-surface-subtle px-3 py-2"
-            />
-          </div>
-          <div>
-            <label className="block text-label-md mb-1">Verified UPI ID</label>
-            <input
-              type="text"
-              value={upiId}
-              onChange={(e) => setUpiId(e.target.value)}
-              required
-              className="w-full rounded border-light-outline-strong dark:border-dark-outline-strong bg-light-surface-subtle dark:bg-dark-surface-subtle px-3 py-2"
-            />
-          </div>
-        </div>
-        <button
-          type="submit"
-          className="px-5 py-2.5 rounded bg-brand-green hover:bg-brand-lime text-light-on-primary font-semibold text-label-lg"
-        >
-          Submit Redeem Request (₹{points * rewardSettings.conversionRateInr})
-        </button>
-      </form>
-
-      <div className="p-5 rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline">
-        <h2 className="font-headline text-title-md font-bold mb-3">Recent Requests</h2>
-        <div className="divide-y divide-light-outline dark:divide-dark-outline text-body-sm">
-          {redeemRequests.map((r) => (
-            <div key={r.id} className="py-2.5 flex items-center justify-between">
-              <div>
-                <span className="font-mono font-semibold">{r.id}</span> · {r.points} pts (₹{r.amountInr}) →{' '}
-                <span className="font-mono">{r.upiId}</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full text-label-sm bg-light-surface-muted dark:bg-dark-surface-muted">
-                {r.status}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
+const payBadge = (s: string) => `badge ${s === 'PAID' ? 'b-green' : s === 'FAILED' ? 'b-red' : 'b-amber'}`;
 
 export const RewardHistoryPage: React.FC = () => {
-  const { redeemRequests } = useApp();
-
+  const { db } = useApp();
+  const user = useUser();
+  const rows = db.credits.filter((c) => c.userId === user.id).sort((a, b) => b.at.localeCompare(a.at));
+  const pager = usePager(rows);
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-headline text-headline-lg font-bold">Reward History</h1>
-        <p className="text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">
-          Track all credited points and UPI payout transactions.
-        </p>
-      </div>
-
-      <div className="overflow-x-auto rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline">
-        <table className="w-full text-left text-body-sm">
-          <thead className="bg-light-surface-muted dark:bg-dark-surface-muted text-label-sm uppercase">
-            <tr>
-              <th className="px-4 py-3">Request ID</th>
-              <th className="px-4 py-3">Points</th>
-              <th className="px-4 py-3">Amount</th>
-              <th className="px-4 py-3">UPI ID</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Date</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-light-outline dark:divide-dark-outline">
-            {redeemRequests.map((r) => (
-              <tr key={r.id}>
-                <td className="px-4 py-3 font-mono font-semibold">{r.id}</td>
-                <td className="px-4 py-3">{r.points} pts</td>
-                <td className="px-4 py-3 font-semibold">₹{r.amountInr}</td>
-                <td className="px-4 py-3 font-mono">{r.upiId}</td>
-                <td className="px-4 py-3">{r.status}</td>
-                <td className="px-4 py-3 text-light-on-surface-muted">{r.createdAt}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="page-wide">
+      <h1 className="sr-only">Reward History</h1>
+      <div className="card p-4">
+        {rows.length === 0 ? <p className="text-center">No reward history found</p> : (
+          <>
+            <DataTable rows={pager.rows} columns={[{ key: 'b', label: 'Batch ID', text: (r) => r.batchId }, { key: 'p', label: 'Points credited', text: (r) => r.points }, { key: 'd', label: 'Credited on', text: (r) => dmy(r.at) }]} />
+            <div className="mt-4"><MiniPager {...pager} /></div>
+          </>
+        )}
       </div>
     </div>
   );
 };
+
+export const RedeemPointsPage: React.FC = () => {
+  const { db, act, toast } = useApp();
+  const user = useUser();
+  const me = findPerson(db, user.id);
+  const role = user.role === 'admin' ? 'Admin' : 'Validator';
+  const rate = conversionFor(db, role);
+  const min = role === 'Admin' ? db.rewards.minAdmin : db.rewards.minValidator;
+  const { points } = wallet(db, user.id);
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(0);
+  const [upi, setUpi] = useState('');
+  const rows = db.payments.filter((p) => p.userId === user.id);
+  const value = (n: number) => Number(((n / rate.points) * rate.rupees).toFixed(2));
+  const valid = Number.isInteger(amount) && amount >= min && amount <= points && /^[\w.-]{2,}@[a-z][\w.-]+$/i.test(upi.trim());
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    act((d) => {
+      d.payments.unshift({ id: newId('TR', 14), userId: user.id, points: amount, amount: value(amount), conversion: `${rate.points} points = Rs ${rate.rupees}`, upi: upi.trim(), status: 'REQUESTED', createdAt: nowIso(), proof: '', note: '' });
+      ring(d, 'super_admin', 'New redeem request', `${user.name}: ${amount} points`);
+    }, { module: 'payment', action: 'Redeem request', details: `${amount} points` });
+    toast('Redeem request sent to Super Admin.');
+    setOpen(false);
+  };
+  return (
+    <div className="page-wide">
+      <div className="panel !p-0">
+        <h1 className="px-4 py-3 text-lg font-medium" style={{ borderBottom: '1px solid var(--line)' }}>Redeem Points</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div><p className="text-xl">Your Current Points: {points}</p><p className="muted text-sm">{rate.points} points = Rs {rate.rupees} | Minimum redemption: {min} points</p></div>
+          <button type="button" className="btn btn-purple" disabled={points < min} onClick={() => { setAmount(points); setUpi(me?.upi ?? ''); setOpen(true); }}><Icon name="gift" /> Redeem Points</button>
+        </div>
+        <div className="p-4 pt-0">
+          <div className="card">
+            <div className="flex justify-between px-4 py-3"><h2 className="font-medium">Recent Redemptions</h2><span className="muted text-sm">{rows.length} requests found</span></div>
+            {rows.length === 0 ? <p className="rule muted py-8 text-center">No recent redemptions found.</p> : <DataTable rows={rows} columns={[{ key: 'i', label: 'Request ID', text: (r) => r.id }, { key: 'p', label: 'Points', text: (r) => r.points }, { key: 'a', label: 'Amount', text: (r) => `Rs ${r.amount}` }, { key: 's', label: 'Status', text: (r) => r.status, cell: (r) => <span className={payBadge(r.status)}>{r.status}</span> }, { key: 'd', label: 'Requested on', text: (r) => dmy(r.createdAt) }]} />}
+          </div>
+        </div>
+      </div>
+      {open && (
+        <Modal title="Redeem Points" onClose={() => setOpen(false)} footer={<><button type="button" className="btn btn-outline" onClick={() => setOpen(false)}>Cancel</button><button type="submit" form="redeem" className="btn btn-primary" disabled={!valid}>Submit request</button></>}>
+          <form id="redeem" className="space-y-3" onSubmit={submit}>
+            <Field label={`Points (${min} to ${points})`}><input type="number" className="field" min={min} max={points} step={1} value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
+            <Field label="UPI ID"><input className="field" placeholder="name@bank" value={upi} onChange={(e) => setUpi(e.target.value)} /></Field>
+            <p>You will receive: <strong>Rs {value(amount || 0)}</strong></p>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
+};
+export { payBadge };

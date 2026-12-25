@@ -1,122 +1,99 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AppProvider, useApp } from './context/AppContext';
+import { LazyMotion, MotionConfig } from 'motion/react';
+import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { PortalLayout } from './components/PortalLayout';
-import { LoginPage } from './pages/LoginPage';
-import { SuperAdminLoginPage } from './pages/SuperAdminLoginPage';
-import { ValidationDeskDashboard } from './pages/ValidationDeskDashboard';
-import { MyAssignedBatches } from './pages/MyAssignedBatches';
-import { BatchDetailsSurveyReview } from './pages/BatchDetailsSurveyReview';
+import { Empty, Toasts } from './components/ui';
+import { findPerson } from './data/model';
+import { BatchDetailsPage } from './pages/BatchDetailsPage';
+import { BatchesPage } from './pages/BatchesPage';
+import { LoginPage, SuperLoginPage } from './pages/LoginPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { RedeemPointsPage, RewardHistoryPage } from './pages/RewardsPages';
+import { StaffDashboard } from './pages/StaffDashboard';
 import { SupportTicketsPage } from './pages/SupportTicketsPage';
-import { MyProfilePage } from './pages/MyProfilePage';
-import { SuperAdminDashboard } from './pages/superadmin/SuperAdminDashboard';
-import {
-  PeopleListPage,
-  PersonDetailsPage,
-  RolePermissionsPage,
-} from './pages/superadmin/SuperAdminPeople';
-import {
-  BatchesControlRoomPage,
-  ReEvaluationPage,
-  ReportCenterPage,
-  SurveysPage,
-} from './pages/superadmin/SuperAdminOperations';
-import {
-  AppHomeBannerPage,
-  FaqPage,
-  MediaLibraryPage,
-  StoriesPage,
-  SuperAdminNotificationsPage,
-} from './pages/superadmin/SuperAdminEngagement';
-import { RedeemRequestsPage, RewardSettingsPage } from './pages/superadmin/SuperAdminFinance';
-import {
-  AdvancedFilterCenterPage,
-  AuditLogsPage,
-  HealthStatusPage,
-  LoginHistoryPage,
-  MaintenanceModePage,
-  RegionsPage,
-  RestrictedAccessPage,
-  WorkTypesPage,
-} from './pages/superadmin/SuperAdminSystem';
+import { SuperAdminDashboard } from './pages/superadmin/Dashboard';
+import { BannerPage, BannersPage, FaqPage, MediaLibraryPage, NotificationsPage, StoriesPage } from './pages/superadmin/Engagement';
+import { PaymentsPage, RewardSettingsPage } from './pages/superadmin/Finance';
+import { RevaluationPage, SurveysPage } from './pages/superadmin/Operations';
+import { PeoplePage, PermissionsPage, PersonPage, RestrictedAccessPage } from './pages/superadmin/People';
+import { AdvancedFiltersPage, AuditLogsPage, HealthPage, LoginHistoryPage, MaintenancePage, RegionsPage, ReportsPage, SuggestionsPage, WorkTypesPage } from './pages/superadmin/System';
+import { AppProvider, lastDoor, useApp } from './store/AppContext';
+import type { UserRole } from './data/types';
 
-const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { role } = useApp();
-  if (!role) return <Navigate to="/login" replace />;
-  return <>{children}</>;
+const Allow: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> = ({ roles, children }) => {
+  const { user } = useApp();
+  if (!user) return <Navigate to={lastDoor()} replace />;
+  if (roles && !roles.includes(user.role)) return <Navigate to="/dashboard" replace />;
+  return children;
 };
 
-const RootRedirect: React.FC = () => {
-  const { role } = useApp();
-  if (!role) return <Navigate to="/login" replace />;
-  if (role === 'super_admin') return <Navigate to="/super-admin/dashboard" replace />;
-  return <Navigate to={role === 'admin' ? '/admin/batches' : '/batches'} replace />;
+/** Staff whose panel access is restricted can still open Support. */
+const RestrictionGate: React.FC = () => {
+  const { db, user } = useApp();
+  const { pathname } = useLocation();
+  const blocked = user && findPerson(db, user.id)?.restrictions.includes('Admin panel access');
+  if (blocked && !pathname.startsWith('/support')) {
+    return <div className="page"><Empty icon="lock" title="Your panel access is temporarily restricted" text="A Super Admin has to restore it. You can still contact Support." /><Link to="/support/tickets" className="btn btn-primary mt-4">Open Support</Link></div>;
+  }
+  return <Outlet />;
 };
+
+const SUPER_ROUTES: [string, React.ReactElement][] = [
+  ['/users/admin', <PeoplePage key="Admin" role="Admin" />],
+  ['/users/admin/:id', <PersonPage key="Admin" role="Admin" />],
+  ['/users/validators', <PeoplePage key="Validator" role="Validator" />],
+  ['/users/validators/:id', <PersonPage key="Validator" role="Validator" />],
+  ['/users/surveyors', <PeoplePage key="Surveyor" role="Surveyor" />],
+  ['/users/surveyors/:id', <PersonPage key="Surveyor" role="Surveyor" />],
+  ['/users/restricted-access', <RestrictedAccessPage key="page" />],
+  ['/control/permissions', <PermissionsPage key="page" />],
+  ['/surveys', <SurveysPage key="page" />],
+  ['/survey/revaluation', <RevaluationPage key="page" />],
+  ['/announcement', <BannersPage key="page" />],
+  ['/announcement/:id', <BannerPage key="page" />],
+  ['/stories', <StoriesPage key="page" />],
+  ['/notifications', <NotificationsPage key="page" />],
+  ['/faqs', <FaqPage key="page" />],
+  ['/media-library', <MediaLibraryPage key="page" />],
+  ['/payment/request', <PaymentsPage key="page" />],
+  ['/reward-settings', <RewardSettingsPage key="page" />],
+  ['/control/maintenance', <MaintenancePage key="page" />],
+  ['/control/health', <HealthPage key="page" />],
+  ['/work/worktype', <WorkTypesPage key="page" />],
+  ['/work/region', <RegionsPage key="page" />],
+  ['/work/suggestions', <SuggestionsPage key="page" />],
+  ['/control/advanced-filters', <AdvancedFiltersPage key="page" />],
+  ['/control/audit-logs', <AuditLogsPage key="page" />],
+  ['/control/reports', <ReportsPage key="page" />],
+  ['/control/login-history', <LoginHistoryPage key="page" />],
+];
+
+const Dashboard: React.FC = () => (useApp().user?.role === 'super_admin' ? <SuperAdminDashboard /> : <StaffDashboard />);
 
 export function App() {
   return (
-    <AppProvider>
-      <BrowserRouter>
+    <LazyMotion strict features={() => import('./motionFeatures').then((f) => f.default)}><MotionConfig reducedMotion="user"><AppProvider>
+      <HashRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/super-admin/login" element={<SuperAdminLoginPage />} />
-
-          <Route
-            element={
-              <RequireAuth>
-                <PortalLayout />
-              </RequireAuth>
-            }
-          >
-            {/* Validator & Admin Routes */}
-            <Route path="/dashboard" element={<ValidationDeskDashboard />} />
-            <Route path="/batches" element={<MyAssignedBatches />} />
-            <Route path="/batches/:batchId" element={<BatchDetailsSurveyReview />} />
-            <Route path="/admin/batches" element={<MyAssignedBatches adminMode />} />
-            <Route path="/admin/final-review" element={<BatchDetailsSurveyReview finalReview />} />
-            <Route path="/rewards/redeem" element={<RedeemPointsPage />} />
-            <Route path="/rewards/history" element={<RewardHistoryPage />} />
-            <Route path="/support" element={<SupportTicketsPage />} />
-            <Route path="/support/new" element={<SupportTicketsPage defaultRaiseOpen />} />
-            <Route path="/profile" element={<MyProfilePage />} />
-
-            {/* Super Admin Routes */}
-            <Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
-            <Route path="/super-admin/admins" element={<PeopleListPage roleType="Admin" />} />
-            <Route path="/super-admin/validators" element={<PeopleListPage roleType="Validator" />} />
-            <Route path="/super-admin/surveyors" element={<PeopleListPage roleType="Surveyor" />} />
-            <Route path="/super-admin/person/:personId" element={<PersonDetailsPage />} />
-            <Route path="/super-admin/permissions" element={<RolePermissionsPage />} />
-            <Route path="/super-admin/surveys" element={<SurveysPage defaultView="list" />} />
-            <Route path="/super-admin/surveys-map" element={<SurveysPage defaultView="map" />} />
-            <Route path="/super-admin/batches" element={<BatchesControlRoomPage />} />
-            <Route path="/super-admin/re-evaluation" element={<ReEvaluationPage />} />
-            <Route path="/super-admin/reports" element={<ReportCenterPage />} />
-            <Route path="/super-admin/banners" element={<AppHomeBannerPage />} />
-            <Route path="/super-admin/stories" element={<StoriesPage />} />
-            <Route path="/super-admin/notifications" element={<SuperAdminNotificationsPage />} />
-            <Route path="/super-admin/faq" element={<FaqPage />} />
-            <Route path="/super-admin/media" element={<MediaLibraryPage />} />
-            <Route path="/super-admin/support" element={<SupportTicketsPage />} />
-            <Route path="/super-admin/redeem" element={<RedeemRequestsPage />} />
-            <Route path="/super-admin/reward-settings" element={<RewardSettingsPage />} />
-            <Route path="/super-admin/health" element={<HealthStatusPage />} />
-            <Route path="/super-admin/work-types" element={<WorkTypesPage />} />
-            <Route path="/super-admin/regions" element={<RegionsPage />} />
-            <Route path="/super-admin/filters" element={<AdvancedFilterCenterPage />} />
-            <Route path="/super-admin/audit-logs" element={<AuditLogsPage />} />
-            <Route path="/super-admin/login-history" element={<LoginHistoryPage />} />
-            <Route path="/super-admin/maintenance" element={<MaintenanceModePage />} />
-            <Route path="/super-admin/restricted" element={<RestrictedAccessPage />} />
-            <Route path="/super-admin/profile" element={<MyProfilePage />} />
+          <Route path="/slogin" element={<SuperLoginPage />} />
+          <Route element={<Allow><PortalLayout /></Allow>}>
+            <Route element={<RestrictionGate />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/batches" element={<BatchesPage />} />
+              <Route path="/batches/:batchId" element={<BatchDetailsPage />} />
+              <Route path="/support/tickets" element={<SupportTicketsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/reward-history" element={<Allow roles={['validator', 'admin']}><RewardHistoryPage /></Allow>} />
+              <Route path="/redeem-points" element={<Allow roles={['validator', 'admin']}><RedeemPointsPage /></Allow>} />
+              {SUPER_ROUTES.map(([path, page]) => <Route key={path} path={path} element={<Allow roles={['super_admin']}>{page}</Allow>} />)}
+            </Route>
           </Route>
-
-          <Route path="/" element={<RootRedirect />} />
-          <Route path="*" element={<RootRedirect />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
-      </BrowserRouter>
-    </AppProvider>
+        <Toasts />
+      </HashRouter>
+    </AppProvider></MotionConfig></LazyMotion>
   );
 }
 
