@@ -3,7 +3,8 @@
 // The list holds real phone numbers, so it is not part of the source code: public/leads is ignored by git.
 // Until there is a server, every browser loads the whole file and compares here.
 import { SAMPLE_SHOPS } from './sampleShops';
-import type { ShopCheck, ShopDetails } from './types';
+import { foundId } from './model';
+import type { ShopCheck, ShopDetails, Survey } from './types';
 
 export const KINDS = ['Shop', 'Worker or service', 'Company', 'Other business'] as const;
 
@@ -12,11 +13,13 @@ export interface ListedShop {
   lat: number; lng: number; area: string; reviews: number; rating: number; hours: boolean;
   /** Listings that look like the same shop share a number; 0 means none do. */
   repeat: number;
+  /** The survey that added this shop to the list. Scraped shops have none. */
+  surveyId?: string;
 }
 export type ListRow = [string, string, string, number, string, string, string, string, number, number, number, number, number, number, number];
 interface ListFile { scraped: string; areas: string[]; rows: ListRow[] }
-interface Indexed extends ListedShop { bigrams: Map<string, number>; size: number; words: Set<string>; url: string }
-export interface ShopList { shops: ListedShop[]; areas: string[]; byId: Map<string, ListedShop>; full: boolean; scraped: string; find: (shop: SurveyedShop) => Match[] }
+export interface Indexed extends ListedShop { bigrams: Map<string, number>; size: number; words: Set<string>; url: string }
+export interface ShopList { shops: ListedShop[]; areas: string[]; byId: Map<string, ListedShop>; full: boolean; scraped: string; find: (shop: SurveyedShop, found?: Indexed[]) => Match[] }
 
 export type Signal = 'contact' | 'website' | 'name' | 'address' | 'location';
 export interface Match { shop: ListedShop; signals: Signal[]; metres: number; strong: boolean }
@@ -30,6 +33,8 @@ const NEARBY = 1000;
 const SHARED = 4;
 export const MAX_SHOWN = 5;
 export const NOT_CHECKED: ShopCheck = { status: 'open', reason: '', confirmed: [], fixes: {}, by: '', at: '' };
+/** Shops found by surveyors were already approved, so they start as existing. */
+export const checkOf = (checks: Record<string, ShopCheck>, s: ListedShop): ShopCheck => checks[s.id] ?? (s.surveyId ? { ...NOT_CHECKED, status: 'exists' } : NOT_CHECKED);
 
 const PLAIN = new Set('and the of in at shop shops store stores hardware hardwares electric electrical electricals electricles electronics electronic paint paints plywood plumbing plumber sanitary mart centre center traders trader trading co company pvt ltd private limited enterprises enterprise india mumbai new shree shri sri sree services service tools tool works repair repairs mobile lights lighting light dealer supplier suppliers'.split(' '));
 const ADDRESS_PLAIN = new Set('shop no number road rd marg street st lane near nr opp opposite behind beside next to the and of in at floor ground gr first bldg building chs chsl ltd society soc east west e w sector sec plot room gala mumbai navi thane maharashtra india station stn above below'.split(' '));
@@ -58,24 +63,27 @@ function sameAddress(a: Set<string>, b: Set<string>) {
   return numbered(a) && numbered(b) ? numbers > 0 && [...a].filter((w) => /\d/.test(w)).every((w) => b.has(w)) : shared >= 4;
 }
 
+const indexed = (s: ListedShop): Indexed => {
+  const core = nameCore(s.name);
+  return { ...s, bigrams: pairsOf(core), size: Math.max(core.length - 1, 0), words: addressWords(s.address), url: urlKey(s.website) };
+};
+
 export function makeList(file: ListFile, full: boolean): ShopList {
-  const index: Indexed[] = file.rows.map(([id, name, type, kind, address, pin, phone, website, lat, lng, area, reviews, rating, hours, repeat]) => {
-    const core = nameCore(name);
-    return { id, name, type, kind, address, pin, phone, website, lat, lng, area: file.areas[area], reviews, rating, hours: hours === 1, repeat, bigrams: pairsOf(core), size: Math.max(core.length - 1, 0), words: addressWords(address), url: urlKey(website) };
-  });
+  const index: Indexed[] = file.rows.map(([id, name, type, kind, address, pin, phone, website, lat, lng, area, reviews, rating, hours, repeat]) =>
+    indexed({ id, name, type, kind, address, pin, phone, website, lat, lng, area: file.areas[area], reviews, rating, hours: hours === 1, repeat }));
   const uses = (pick: (s: Indexed) => string) => { const m = new Map<string, number>(); for (const s of index) { const v = pick(s); if (v) m.set(v, (m.get(v) ?? 0) + 1); } return m; };
   const phones = uses((s) => s.phone);
   const urls = uses((s) => s.url);
 
   /** Everything on the list that shares a contact, website, name, address or spot with the surveyed shop, likeliest first. */
-  const find = (survey: SurveyedShop): Match[] => {
+  const find = (survey: SurveyedShop, added: Indexed[] = []): Match[] => {
     const contact = phoneDigits(survey.contact);
     const url = urlKey(survey.website ?? '');
     const core = nameCore(survey.name);
     const bigrams = pairsOf(core);
     const place = addressWords(survey.address);
     const found: (Match & { score: number })[] = [];
-    for (const s of index) {
+    for (const s of added.length ? [...index, ...added] : index) {
       const metres = metresBetween(survey, s);
       const signals: Signal[] = [];
       if (contact.length >= 8 && s.phone === contact && (phones.get(contact) ?? 0) < SHARED) signals.push('contact');
@@ -96,6 +104,17 @@ export function makeList(file: ListFile, full: boolean): ShopList {
     return found.sort((a, b) => Number(b.strong) - Number(a.strong) || b.score - a.score);
   };
   return { shops: index, areas: file.areas, byId: new Map(index.map((s) => [s.id, s])), full, scraped: file.scraped, find };
+}
+
+/** Shops that surveyors found and a validator approved. They join the list at once, so nobody is paid in full for them twice. */
+export function foundShops(list: ShopList, surveys: Survey[]): Indexed[] {
+  return surveys.filter((s) => s.shop && !s.removed && s.validator === 'Approved' && s.admin !== 'Rejected' && s.listing && !s.listing.shopId).map((s) => {
+    const shop = s.shop!;
+    let area = '';
+    let best = Infinity;
+    for (const l of list.shops) { const m = metresBetween(s, l); if (m < best) { best = m; area = l.area; } }
+    return indexed({ id: foundId(s.id), surveyId: s.id, name: shop.name, type: s.shopTypes.join(', ') || s.tags.join(', '), kind: 0, address: `${shop.address}, ${shop.city}, ${shop.state} ${shop.pin}`, pin: shop.pin, phone: phoneDigits(shop.contact), website: shop.website ?? '', lat: s.lat, lng: s.lng, area, reviews: 0, rating: 0, hours: false, repeat: 0 });
+  });
 }
 
 let loading: Promise<ShopList> | undefined;

@@ -100,6 +100,8 @@ export interface Survey {
   classification: string[];
   shop?: ShopDetails;
   listing?: ListingDecision;
+  /** Points the surveyor was paid for it, set when the batch is credited. */
+  paid?: number;
   photo?: string;
   removed?: boolean;
 }

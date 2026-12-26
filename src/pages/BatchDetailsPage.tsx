@@ -6,11 +6,12 @@ import { Confirm, decisionBadge, Empty, Field, Icon, Info, Modal, Select } from 
 import { HoldButton, Stamp, TabLine } from '../components/Touch';
 import { cue } from '../feel';
 import { useKeys } from '../keys';
-import { batchInfo, findPerson, isClassified, isDuplicate, isRejected, isVerified, newId, nowIso, pickReviewer, points2, reverifyPoints, surveyPoints, surveyKind, surveyTitle } from '../data/model';
+import { batchInfo, findPerson, isClassified, isDuplicate, isRejected, isVerified, newId, nowIso, pickReviewer, payFor, points2, reverifyPoints, surveyKind, surveyTitle } from '../data/model';
 import type { Shortcut } from '../keys';
-import type { Database, RewardSettings, Survey } from '../data/types';
-import { useShops } from '../components/ShopMatches';
-import { NOT_CHECKED } from '../data/shops';
+import type { Pay } from '../data/model';
+import type { Database, Survey } from '../data/types';
+import { matchesFor, useFound, useShops } from '../components/ShopMatches';
+import { corrected, fieldChecks, NOT_CHECKED } from '../data/shops';
 import { useApp, useUser } from '../store/AppContext';
 
 export const REJECT_REASONS = ['Incomplete Information', 'Duplicate Submission', 'Incorrect Location', 'Unclear Photos', 'Other'];
@@ -57,14 +58,15 @@ const UpdateModal: React.FC<{ survey: Survey; onClose: () => void }> = ({ survey
 };
 
 /** How the surveyor's points for this batch add up. */
-const CreditSum: React.FC<{ surveys: Survey[]; rewards: RewardSettings }> = ({ surveys, rewards }) => {
-  const again = surveys.filter((s) => s.type === 'shop' && s.listing?.shopId).length;
-  const shops = surveys.filter((s) => s.type === 'shop').length - again;
-  const rows: [string, number, number][] = [['New shops', shops, rewards.shopPoints], [`Reverified shops (${rewards.reverifyPercent}%)`, again, reverifyPoints(rewards)], ['Worker surveys', surveys.length - shops - again, rewards.normalPoints]];
+const CreditSum: React.FC<{ surveys: Survey[]; db: Database }> = ({ surveys, db }) => {
+  const { rewards } = db;
+  const pays = surveys.map((s) => payFor(db, s));
+  const count = (kind: Pay) => pays.filter((p) => p.kind === kind).length;
+  const rows: [string, number, number][] = [['New shops', count('new'), rewards.shopPoints], [`Reverified shops (${rewards.reverifyPercent}%)`, count('reverified'), reverifyPoints(rewards)], ['Shops already verified', count('already paid'), 0], ['Worker surveys', count('worker'), rewards.normalPoints]];
   return (
     <table className="table mb-4"><tbody>
       {rows.filter(([, n]) => n > 0).map(([label, n, each]) => <tr key={label}><td>{label}</td><td className="text-right tabular-nums">{n} x {each}</td><td className="text-right tabular-nums">{points2(n * each)}</td></tr>)}
-      <tr><td className="font-medium" colSpan={2}>Surveyor receives</td><td className="text-right font-medium tabular-nums">{points2(surveys.reduce((t, s) => t + surveyPoints(rewards, s), 0))} points</td></tr>
+      <tr><td className="font-medium" colSpan={2}>Surveyor receives</td><td className="text-right font-medium tabular-nums">{points2(pays.reduce((t, p) => t + p.points, 0))} points</td></tr>
     </tbody></table>
   );
 };
@@ -92,6 +94,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
   const close = () => setDialog('');
 
   const shopList = useShops();
+  const found = useFound(shopList);
 
   const isSuper = user.role === 'super_admin';
   const isAdmin = user.role === 'admin';
@@ -112,7 +115,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
   const canReview = mine && !!survey && isOpen(survey);
   const openCount = info.list.filter(isOpen).length;
   // A shop that resembles a listed one needs the validator's answer first, because it decides the points.
-  const needsListing = !isAdmin && survey?.type === 'shop' && !survey.listing && (!shopList || shopList.find({ ...survey.shop!, lat: survey.lat, lng: survey.lng }).length > 0);
+  const needsListing = !isAdmin && survey?.type === 'shop' && !survey.listing && (!shopList || matchesFor(shopList, found, survey).length > 0);
   const canApprove = canReview && isClassified(survey) && !needsListing;
 
   const decide = (decision: 'Approved' | 'Rejected', reason = '', comment = '') => {
@@ -122,7 +125,18 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
       if (!s) return;
       s[field] = decision;
       if (decision === 'Approved' && s.type === 'shop' && !s.listing) s.listing = { shopId: '', name: '', signals: [], by: user.id, at: nowIso() };
-      if (decision === 'Approved' && s.listing?.shopId) d.shopChecks[s.listing.shopId] = { ...NOT_CHECKED, ...d.shopChecks[s.listing.shopId], status: 'exists', by: user.id, at: nowIso(), surveyId: s.id };
+      if (decision === 'Approved' && s.listing?.shopId) {
+        const listed = shopList?.byId.get(s.listing.shopId);
+        if (listed && s.shop) {
+          // The surveyor stood in the shop, so what the scraped record lacks is filled in from the survey.
+          const old = d.shopChecks[listed.id] ?? NOT_CHECKED;
+          const lacks = new Set(fieldChecks(corrected(listed, old), old.confirmed).filter((f) => f.state !== 'ok').map((f) => f.key));
+          const { name, address, pin, contact, website } = s.shop;
+          const seen = { name, type: s.shopTypes.join(', '), address: `${address}, ${pin}`, pin, phone: contact };
+          const fill = Object.fromEntries(Object.entries(seen).filter(([k, v]) => v && lacks.has(k as keyof typeof seen)));
+          d.shopChecks[listed.id] = { ...old, fixes: { ...old.fixes, ...fill, ...(website && !listed.website && !old.fixes.website ? { website } : {}) }, status: 'exists', reason: '', by: user.id, at: nowIso(), surveyId: old.surveyId ?? s.id };
+        }
+      }
       s.reason = reason;
       if (comment) s.comment = comment;
       s.updatedAt = nowIso();
@@ -164,7 +178,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
       const r = d.rewards;
       const ok = d.surveys.filter((s) => s.batchId === b.id && !s.removed && isVerified(s));
       const add = (userId: string, points: number) => userId && points > 0 && d.credits.push({ id: newId('CR', 8), userId, batchId: b.id, points, at: nowIso() });
-      const earned = points2(ok.reduce((t, s) => t + surveyPoints(r, s), 0));
+      const earned = points2(ok.map((s) => (s.paid = payFor(d, s).points)).reduce((t, n) => t + n, 0));
       add(b.surveyorId, earned);
       add(b.validatorId, r.validatorPoints);
       add(b.adminId, r.adminPoints);
@@ -265,7 +279,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
       {dialog === 'reject' && survey && <RejectModal survey={survey} onClose={close} onReject={(r, c) => decide('Rejected', r, c)} />}
       {dialog === 'update' && survey && <UpdateModal survey={survey} onClose={close} />}
       {dialog === 'complete' && <Confirm text={isAdmin ? 'Complete the final review of this batch and send it for reward credit?' : 'Complete the review of this batch and send it to an admin for final review?'} yes="Complete" onYes={complete} onClose={close} />}
-      {dialog === 'credit' && <Modal title="Confirm Action" onClose={close} footer={<><button type="button" className="btn btn-secondary" onClick={close}>Cancel</button><HoldButton label="Credit" onDone={credit} /></>}><CreditSum surveys={info.list.filter(isVerified)} rewards={db.rewards} />Are you sure you want to credit reward for this batch? Points go to the wallets at once and cannot be taken back here.</Modal>}
+      {dialog === 'credit' && <Modal title="Confirm Action" onClose={close} footer={<><button type="button" className="btn btn-secondary" onClick={close}>Cancel</button><HoldButton label="Credit" onDone={credit} /></>}><CreditSum surveys={info.list.filter(isVerified)} db={db} />Are you sure you want to credit reward for this batch? Points go to the wallets at once and cannot be taken back here.</Modal>}
       {dialog === 'credited' && <Info title="Success" text="Reward credited successfully." onClose={() => navigate('/batches')} />}
       {dialog === 'remove-batch' && <Confirm danger text="Remove this batch? You can restore it from the removed records." yes="Remove" onYes={removeBatch} onClose={close} />}
       {dialog === 'remove-survey' && <Confirm danger text="Remove this survey from the batch? It will no longer count for review or rewards." yes="Remove" onYes={removeSurvey} onClose={close} />}

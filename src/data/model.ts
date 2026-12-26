@@ -74,7 +74,26 @@ export function batchInfo(db: Database, b: Batch) {
 /** Reverified shops can earn part of a point, so points keep two decimals. */
 export const points2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const reverifyPoints = (r: RewardSettings) => points2((r.shopPoints * r.reverifyPercent) / 100);
-export const surveyPoints = (r: RewardSettings, s: Survey) => (s.type !== 'shop' ? r.normalPoints : s.listing?.shopId ? reverifyPoints(r) : r.shopPoints);
+/** A shop first found by a surveyor joins the shop list under this ID. */
+export const foundId = (surveyId: string) => `survey-${surveyId}`;
+/** Approved surveys of the same shop, other than this one. */
+export const sameShop = (db: Database, surveyId: string, shopId: string) => db.surveys.filter((t) => t.id !== surveyId && !t.removed && t.validator === 'Approved' && t.admin !== 'Rejected' && (t.listing?.shopId === shopId || foundId(t.id) === shopId));
+
+export type Pay = 'worker' | 'new' | 'reverified' | 'already paid';
+/**
+ * What a survey earns. A shop pays its surveyor once: in full when a surveyor found it, or the reverified share when it
+ * was on the scraped list. After that, more surveys of it earn nothing.
+ */
+export function payFor(db: Database, s: Survey, shopId = s.listing?.shopId ?? ''): { kind: Pay; points: number } {
+  const r = db.rewards;
+  if (s.type !== 'shop') return { kind: 'worker', points: s.paid ?? r.normalPoints };
+  if (!shopId) return { kind: 'new', points: s.paid ?? r.shopPoints };
+  if (s.paid !== undefined) return { kind: s.paid > 0 ? 'reverified' : 'already paid', points: s.paid };
+  const others = sameShop(db, s.id, shopId);
+  const mine = db.surveys.findIndex((t) => t.id === s.id);
+  const taken = others.some((t) => foundId(t.id) === shopId || (t.paid ?? 0) > 0 || (t.batchId === s.batchId && isVerified(t) && db.surveys.indexOf(t) < mine));
+  return taken ? { kind: 'already paid', points: 0 } : { kind: 'reverified', points: reverifyPoints(r) };
+}
 
 export const wallet = (db: Database, userId: string) => {
   const earned = db.credits.filter((c) => c.userId === userId).reduce((t, c) => t + c.points, 0);

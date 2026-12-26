@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { distance, mapsLink, useShops } from '../components/ShopMatches';
+import { distance, mapsLink, useFound, useShops } from '../components/ShopMatches';
 import { MiniPager } from '../components/table';
 import { PillPlate, Roll } from '../components/Touch';
 import { Empty, Field, Icon, Modal, PageHead, Select } from '../components/ui';
 import { dmyTime, findPerson, fullName, nowIso } from '../data/model';
-import { areaOwners, corrected, existence, fieldChecks, KINDS, metresBetween, NOT_CHECKED as NONE } from '../data/shops';
+import { areaOwners, checkOf, corrected, existence, fieldChecks, KINDS, metresBetween, NOT_CHECKED as NONE } from '../data/shops';
 import type { FieldCheck, ListedShop } from '../data/shops';
 import type { ShopCheck } from '../data/types';
 import { cue } from '../feel';
@@ -62,12 +62,14 @@ const ShopListPage: React.FC = () => {
   const { db, act, toast } = useApp();
   const user = useUser();
   const list = useShops();
+  const found = useFound(list);
   const isSuper = user.role === 'super_admin';
   const [status, setStatus] = useState<ShopCheck['status']>('open');
   const [area, setArea] = useState('');
   const [owner, setOwner] = useState('');
   const [kind, setKind] = useState('0');
   const [detail, setDetail] = useState('');
+  const [source, setSource] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState('');
@@ -78,12 +80,12 @@ const ShopListPage: React.FC = () => {
   const { people, shopAreas, shopChecks } = db;
   const validators = useMemo(() => people.filter((p) => p.role === 'Validator' && p.active), [people]);
   const owners = useMemo(() => (list ? areaOwners(list, validators.map((v) => v.id), shopAreas) : {}), [list, validators, shopAreas]);
-  const mine = useMemo(() => (list?.shops ?? []).filter((s) => (isSuper ? !owner || owners[s.area] === owner : owners[s.area] === user.id)), [list, isSuper, owner, owners, user.id]);
+  const mine = useMemo(() => [...(list?.shops ?? []), ...found].filter((s) => (isSuper ? !owner || owners[s.area] === owner : owners[s.area] === user.id)), [list, found, isSuper, owner, owners, user.id]);
   const areas = useMemo(() => { const m = new Map<string, number>(); for (const s of mine) m.set(s.area, (m.get(s.area) ?? 0) + 1); return [...m].sort((a, b) => a[0].localeCompare(b[0])); }, [mine]);
   const chosen = useMemo(() => {
     const q = query.trim().toLowerCase();
     return mine.filter((s) => {
-      if ((area && s.area !== area) || (kind && s.kind !== Number(kind))) return false;
+      if ((area && s.area !== area) || (kind && s.kind !== Number(kind)) || (source && (source === 'found') !== !!s.surveyId)) return false;
       const check = shopChecks[s.id];
       const x = check ? corrected(s, check) : s;
       if (q && ![x.name, x.phone, x.address, x.type].some((t) => t.toLowerCase().includes(q))) return false;
@@ -91,27 +93,29 @@ const ShopListPage: React.FC = () => {
       const checks = fieldChecks(x, check?.confirmed);
       return detail === 'complete' ? checks.every((f) => f.state === 'ok') : detail === 'repeat' ? s.repeat > 0 : checks.some((f) => f.key === detail && f.state !== 'ok');
     });
-  }, [mine, area, kind, query, detail, shopChecks]);
+  }, [mine, area, kind, source, query, detail, shopChecks]);
 
   if (!list) return <div className="page"><PageHead eyebrow="Shop list" title="Loading the shop list" /></div>;
 
-  const statusOf = (s: ListedShop) => shopChecks[s.id]?.status ?? 'open';
+  const statusOf = (s: ListedShop) => checkOf(shopChecks, s).status;
   const rows = chosen.filter((s) => statusOf(s) === status);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const at = Math.min(page, pages);
   const shown = rows.slice((at - 1) * PAGE, at * PAGE);
   const raw = shown.find((s) => s.id === selected) ?? shown[0];
   const index = raw ? shown.indexOf(raw) : -1;
-  const check = raw ? shopChecks[raw.id] ?? NONE : NONE;
+  const check = raw ? checkOf(shopChecks, raw) : NONE;
   const shop = raw && corrected(raw, check);
   const checks = shop ? fieldChecks(shop, check.confirmed) : [];
   const open = checks.filter((f) => f.state !== 'ok');
   const proof = shop && existence(shop);
+  const visitId = raw?.surveyId ?? check.surveyId;
+  const visit = visitId ? db.surveys.find((s) => s.id === visitId) : undefined;
   const repeats = raw?.repeat ? list.shops.filter((s) => s.repeat === raw.repeat && s.id !== raw.id) : [];
 
   const save = (change: Partial<ShopCheck>, action: string, message: string, next = false) => {
     if (!raw) return;
-    act((d) => { d.shopChecks[raw.id] = { ...NONE, ...d.shopChecks[raw.id], ...change, by: user.id, at: nowIso() }; }, { module: 'shop-list', action, details: raw.name });
+    act((d) => { d.shopChecks[raw.id] = { ...checkOf(d.shopChecks, raw), ...change, by: user.id, at: nowIso() }; }, { module: 'shop-list', action, details: raw.name });
     if (next) setSelected(shown[index + 1]?.id ?? shown[index - 1]?.id ?? '');
     toast(message);
     close();
@@ -137,6 +141,7 @@ const ShopListPage: React.FC = () => {
         {isSuper && <Select aria-label="Validator" className="lg:!w-auto" value={owner} onChange={(v) => { pick(setOwner)(v); setArea(''); }} options={[['', 'All validators'], ...validators.map((v): [string, string] => [v.id, fullName(v)])]} />}
         <Select aria-label="Area" className="lg:!w-auto" value={area} onChange={pick(setArea)} options={[['', `All areas (${areas.length})`], ...areas.map(([a, c]): [string, string] => [a, `${a} (${n(c)})`])]} />
         <Select aria-label="Kind of business" className="lg:!w-auto" value={kind} onChange={pick(setKind)} options={[...KINDS.map((k, i): [string, string] => [String(i), k === 'Shop' ? 'Shops only' : k === 'Company' ? 'Companies' : k === 'Other business' ? 'Other businesses' : 'Workers and services']), ['', 'Every kind']]} />
+        <Select aria-label="Source" className="lg:!w-auto" value={source} onChange={pick(setSource)} options={[['', 'Scraped and found'], ['scraped', 'Scraped only'], ['found', 'Found by surveyors']]} />
         <Select aria-label="Details" className="lg:!w-auto" value={detail} onChange={pick(setDetail)} options={[['', 'Any details'], ['complete', 'All details present'], ['phone', 'Contact missing or doubtful'], ['address', 'Address missing or doubtful'], ['name', 'Name missing or doubtful'], ['type', 'Shop type missing'], ['pin', 'PIN code missing'], ['repeat', 'Listed more than once']]} />
       </div>
       <div data-own-keys="" className="card grid overflow-hidden lg:h-[calc(100vh-270px)] lg:min-h-[520px] lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -170,12 +175,19 @@ const ShopListPage: React.FC = () => {
                 <ul className="mt-1">{checks.map((f) => <FieldLine key={f.key} f={f} onEdit={isSuper ? undefined : () => setDialog('edit')} onConfirm={isSuper ? undefined : () => save({ confirmed: [...check.confirmed, f.key] }, 'Detail confirmed', `${f.label} confirmed.`)} />)}</ul>
                 {shop.website && <p className="mt-2.5 break-all text-sm"><span className="muted">Website (optional)</span> <a className="link" href={shop.website} target="_blank" rel="noreferrer">{shop.website}</a></p>}
               </section>
-              <section>
-                <h3 className="font-semibold">Does it exist?</h3>
+              {visit?.shop && (
+                <section>
+                  <h3 className="font-semibold">Verified by a surveyor</h3>
+                  <p className="mt-1">{fullName(findPerson(db, db.batches.find((b) => b.id === visit.batchId)?.surveyorId ?? ''))} surveyed it on {dmyTime(visit.createdAt)}{raw.surveyId && ' and added it to the list'}</p>
+                  <ul className="muted mt-1 text-sm"><li>Owner: {`${visit.shop.ownerFirst} ${visit.shop.ownerLast}`.trim() || 'not given'}</li><li>Contact: {visit.shop.contact || 'not given'}</li><li>Landmark: {visit.shop.landmark || 'not given'}</li><li>Survey: {visit.id}</li></ul>
+                </section>
+              )}
+              {!raw.surveyId && <section>
+                <h3 className="font-semibold">{visit ? 'What Google Maps showed' : 'Does it exist?'}</h3>
                 <p className="mt-1">{{ Likely: 'The listing looks active', Unsure: 'The listing alone is not enough to be sure', Weak: 'Very little shows that this shop exists' }[proof.level]}</p>
                 <ul className="muted mt-1 text-sm">{proof.clues.map((c) => <li key={c}>{c}</li>)}</ul>
                 <a className="btn btn-outline mt-3" href={mapsLink(shop)} target="_blank" rel="noreferrer"><Icon name="geo-alt" /> Open in Google Maps</a>
-              </section>
+              </section>}
               {repeats.length > 0 && <section><h3 className="font-semibold">Possibly the same shop</h3><ul className="mt-1 text-sm">{repeats.map((r) => <li key={r.id}>{r.name}, {r.phone || 'no contact'}, {distance(metresBetween(shop, r))} away</li>)}</ul></section>}
               {check.at && <p className="muted text-sm">{check.reason && `${check.reason}. `}Last change by {fullName(findPerson(db, check.by))}, {dmyTime(check.at)}{check.surveyId && `, from survey ${check.surveyId}`}</p>}
             </div>

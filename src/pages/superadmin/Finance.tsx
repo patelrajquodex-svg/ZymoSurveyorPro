@@ -89,7 +89,9 @@ export const RewardSettingsPage: React.FC = () => {
     e.preventDefault();
     const { conversion, ...rest } = f;
     if (Object.values(rest).some((v) => !Number.isInteger(v) || v < 0) || f.surveysPerBatch < 1 || f.reverifyPercent > 100 || roles.some((r) => conversion[r].points <= 0 || conversion[r].rupees < 0)) return toast('Use whole numbers. Surveys per batch and conversion points must be at least 1, and the reverified share at most 100.', 'error');
-    act((d) => { d.rewards = structuredClone(f); }, { module: 'reward', action: 'Save reward settings' });
+    const old = db.rewards;
+    const changed = (Object.keys(rest) as (keyof typeof rest)[]).filter((k) => rest[k] !== old[k]).map((k) => `${k} ${old[k]} to ${rest[k]}`).join(', ');
+    act((d) => { d.rewards = structuredClone(f); }, { module: 'reward', action: 'Save reward settings', details: changed || 'Conversion or no change.' });
     setSaved(saved + 1);
     toast('Reward settings saved.');
   };
@@ -100,10 +102,11 @@ export const RewardSettingsPage: React.FC = () => {
         <h1 className="px-4 py-3 font-semibold" style={{ borderBottom: '1px solid var(--line)' }}>Reward Settings</h1>
         <div className="space-y-5 p-4">
           {section('Batch', num('surveysPerBatch', 'Surveys per batch', 1))}
-          {section('Surveyor Points', <>{num('normalPoints', 'Normal survey points')}{num('shopPoints', 'New shop survey points')}<div>{num('reverifyPercent', 'Reverified shop (% of new shop points)')}<p className="muted mt-1 text-sm">A shop already on the shop list pays {reverifyPoints(f)} instead of {f.shopPoints}</p></div></>)}
+          {section('Surveyor Points', <>{num('normalPoints', 'Normal survey points')}<div>{num('shopPoints', 'New shop survey points')}<p className="muted mt-1 text-sm">Paid once, to the surveyor who finds the shop</p></div><div>{num('reverifyPercent', 'Reverified shop (% of new shop points)')}<p className="muted mt-1 text-sm">A scraped shop pays {reverifyPoints(f)} instead of {f.shopPoints}, only the first time</p></div></>)}
           {section('Batch Reviewer Points', <>{num('adminPoints', 'Admin points per batch')}{num('validatorPoints', 'Validator points per batch')}</>)}
           {section('Redeem Limit', <>{num('minSurveyor', 'Surveyor minimum redeem points')}{num('minAdmin', 'Admin minimum redeem points')}{num('minValidator', 'Validator minimum redeem points')}</>)}
           <section><h2 className="mb-3 font-medium">Cash Conversion</h2><div className="card max-w-3xl table-wrap"><table className="table"><thead><tr><th>Role</th><th>Conversion points</th><th>Conversion rupees</th></tr></thead><tbody>{roles.map((r) => <tr key={r}><td className="font-medium">{r}</td><td>{conv(r, 'points')}</td><td>{conv(r, 'rupees')}</td></tr>)}</tbody></table></div></section>
+          <p className="muted text-sm">You can change these at any time. New values apply to every batch credited after you save; points already credited stay the same</p>
           <button type="submit" className="btn btn-primary"><SaveLabel idle="Save Settings" count={saved} /></button>
         </div>
       </form>
