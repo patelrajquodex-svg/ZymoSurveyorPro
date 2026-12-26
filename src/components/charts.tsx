@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 // Fixed drawing sizes; the SVGs scale to their container.
 const W = 900;
-const H = 540;
+const H = 270;
 const L = 34;
 const B = 26;
 const grid = 'var(--line)';
-const tick = { fontSize: 12.5, fontFamily: '"Azeret Mono Variable", monospace', fill: 'var(--muted)' };
+const tick = { fontSize: 11, fontFamily: '"Azeret Mono Variable", monospace', fill: 'var(--muted)' };
 
 export interface Day {
   date: string;
@@ -19,7 +19,7 @@ const niceMax = (v: number) => Math.max(2, Math.ceil(v / 2) * 2);
 
 const Frame: React.FC<{ days: Day[]; max: number; children: React.ReactNode; label: string }> = ({ days, max, children, label }) => {
   const every = Math.max(1, Math.ceil(days.length / 8));
-  const step = Math.max(1, Math.ceil(max / 4));
+  const step = Math.max(1, Math.ceil(max / 6));
   const lines = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="w-full">
@@ -37,24 +37,25 @@ const Frame: React.FC<{ days: Day[]; max: number; children: React.ReactNode; lab
 const yOf = (v: number, max: number) => H - B - (v / max) * (H - B - 10);
 const xOf = (i: number, n: number) => L + 14 + (i * (W - L - 40)) / Math.max(1, n - 1);
 
-/** The main chart. Pointing at a day reads it out in the heading, so nothing covers the bars. */
-export const StackedBars: React.FC<{ days: Day[] }> = ({ days }) => {
-  const [on, setOn] = useState(-1);
+export const LineChart: React.FC<{ days: Day[] }> = ({ days }) => {
   const max = niceMax(Math.max(0, ...days.map((d) => d.shop + d.independent)));
-  const slot = (W - L - 40) / Math.max(1, days.length - 1);
-  const w = Math.min(26, slot * 0.68);
-  const day = days[on];
-  const shop = day ? day.shop : days.reduce((t, d) => t + d.shop, 0);
-  const independent = day ? day.independent : days.reduce((t, d) => t + d.independent, 0);
+  const pts = days.map((d, i) => ({ d, x: xOf(i, days.length), y: yOf(d.shop + d.independent, max) }));
+  return (
+    <Frame days={days} max={max} label="Surveys recorded per day">
+      <polyline fill="none" stroke="var(--accent)" strokeWidth="2" points={pts.map((p) => `${p.x},${p.y}`).join(' ')} />
+      {pts.map((p) => <circle key={p.d.date} cx={p.x} cy={p.y} r="3" fill="var(--accent)"><title>{`${p.d.date}: ${p.d.shop + p.d.independent}`}</title></circle>)}
+    </Frame>
+  );
+};
+
+export const StackedBars: React.FC<{ days: Day[] }> = ({ days }) => {
+  const max = niceMax(Math.max(0, ...days.map((d) => d.shop + d.independent)));
+  const w = Math.min(24, (W - L) / days.length / 1.6);
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div><h3 className="font-medium">Survey activity</h3><p className="muted text-sm">{day ? shortDay(day.date) : 'Recorded per day'}</p></div>
-        <dl className="flex gap-7">
-          {([['Shop', shop, 'var(--primary)'], ['Independent', independent, 'var(--bar-quiet)']] as const).map(([k, v, c]) => (
-            <div key={k}><dd className="text-[1.9rem] leading-none">{v}</dd><dt className="muted mt-1 flex items-center gap-1.5 text-sm"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />{k}</dt></div>
-          ))}
-        </dl>
+      <div className="mb-1 flex justify-center gap-4 text-xs">
+        <span><i className="mr-1 inline-block h-2.5 w-2.5 bg-[var(--primary)]" />Shop</span>
+        <span><i className="mr-1 inline-block h-2.5 w-2.5 bg-[var(--bar-quiet)]" />Independent</span>
       </div>
       <Frame days={days} max={max} label="Shop and independent surveys per day">
         {days.map((d, i) => {
@@ -62,11 +63,10 @@ export const StackedBars: React.FC<{ days: Day[] }> = ({ days }) => {
           const shopY = yOf(d.shop, max);
           const topY = yOf(d.shop + d.independent, max);
           return (
-            <g key={d.date} onPointerEnter={() => setOn(i)} onPointerLeave={() => setOn(-1)}>
+            <g key={d.date}>
               <title>{`${d.date}: shop ${d.shop}, independent ${d.independent}`}</title>
-              <rect x={x + w / 2 - slot / 2} y={4} width={slot} height={yOf(0, max) - 4} rx="6" fill={i === on ? 'var(--tint)' : 'transparent'} />
-              {d.shop > 0 && <rect x={x} y={shopY} width={w} height={yOf(0, max) - shopY} rx="4" fill="var(--primary)" />}
-              {d.independent > 0 && <rect x={x} y={topY} width={w} height={Math.max(2, shopY - topY - (d.shop ? 2 : 0))} rx="4" fill="var(--bar-quiet)" />}
+              <rect x={x} y={shopY} width={w} height={yOf(0, max) - shopY} fill="var(--primary)" stroke="var(--edge)" />
+              <rect x={x} y={topY} width={w} height={shopY - topY} fill="var(--bar-quiet)" />
             </g>
           );
         })}
@@ -89,7 +89,7 @@ export const StatusShare: React.FC<{ parts: { label: string; value: number; colo
             <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.color }} />
             <span className="flex-1">{p.label}</span>
             <span className="muted text-sm tabular-nums">{total ? Math.round((p.value / total) * 100) : 0}%</span>
-            <strong className="w-8 text-right font-medium">{p.value}</strong>
+            <strong className="w-8 text-right font-semibold tabular-nums">{p.value}</strong>
           </li>
         ))}
       </ul>

@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useApp } from '../store/AppContext';
-import { Figure } from './Figure';
-import type { FigureName } from './Figure';
 
 export const Icon: React.FC<{ name: string; className?: string }> = ({ name, className = '' }) => (
   <i className={`bi bi-${name} ${className}`} aria-hidden="true" />
@@ -113,28 +111,24 @@ export const Info: React.FC<{ title: string; text: string; onClose: () => void }
   </Modal>
 );
 
-/** With a figure it fills an empty page or panel; without one it is a short note inside a list. */
-export const Empty: React.FC<{ title: string; text?: string; icon?: string; figure?: FigureName }> = ({ title, text, icon = 'inbox', figure }) => figure ? (
-  <div className="flex flex-col items-center px-4 py-8 text-center">
-    <Figure name={figure} className="w-[220px]" />
-    <p className="mt-2 text-lg font-medium">{title}</p>
-    {text && <p className="muted max-w-[34ch]">{text}</p>}
-  </div>
-) : (
-  <div className="flex items-center gap-3 px-3 py-3">
-    <Icon name={icon} className="muted text-lg" />
+export const Empty: React.FC<{ title: string; text?: string; icon?: string }> = ({ title, text, icon = 'inbox' }) => (
+  <div className="flex items-start gap-3 rounded-md px-3 py-2.5" style={{ background: 'var(--surface-2)', border: '1px solid var(--line)' }}>
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded" style={{ background: 'var(--tint-strong)', color: 'var(--accent)' }}>
+      <Icon name={icon} />
+    </span>
     <div className="min-w-0">
       <p className="font-medium">{title}</p>
-      {text && <p className="muted text-sm">{text}</p>}
+      {text && <p className="muted text-[.95rem]">{text}</p>}
     </div>
   </div>
 );
 
-export const PageHead: React.FC<{ title: string; text?: string; aside?: React.ReactNode }> = ({ title, text, aside }) => (
-  <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+export const PageHead: React.FC<{ eyebrow?: string; title: string; text?: string; aside?: React.ReactNode }> = ({ eyebrow, title, text, aside }) => (
+  <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
     <div className="max-w-[46rem]">
+      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
       <h1 className="title">{title}</h1>
-      {text && <p className="sub mt-1">{text}</p>}
+      {text && <p className="sub">{text}</p>}
     </div>
     {aside && <div className="flex flex-wrap items-center gap-2 text-sm">{aside}</div>}
   </div>
@@ -210,7 +204,7 @@ export const FileField: React.FC<{ id?: string; onData: (data: string, type: 'im
   );
 };
 
-export const Avatar: React.FC<{ initials: string; image: string; className?: string }> = ({ initials, image, className = 'h-9 w-9 rounded-[10px]' }) =>
+export const Avatar: React.FC<{ initials: string; image: string; className?: string }> = ({ initials, image, className = 'h-10 w-10 rounded-md' }) =>
   image ? (
     <img src={image} alt="" className={`${className} object-cover`} />
   ) : (

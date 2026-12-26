@@ -109,7 +109,7 @@ export function ExportMenu<T>({ name, columns, page, all }: { name: string; colu
   };
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className="btn btn-outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="btn btn-primary" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name="cloud-download" /> Export <Icon name="caret-down-fill" className="text-[.6rem]" />
       </button>
       {open && (
@@ -179,20 +179,20 @@ export function useDateFilter() {
 }
 
 export const DateFilter: React.FC<{ filter: ReturnType<typeof useDateFilter>; label?: string }> = ({ filter, label = 'Created date' }) => (
-  <div className="flex flex-wrap items-center gap-2.5">
+  <>
     <span className="muted text-sm">{label}</span>
     <label className="muted flex items-center gap-2 text-sm">From <input type="date" className="field !w-40 text-base" value={filter.draft.from} onChange={(e) => filter.setDraft({ ...filter.draft, from: e.target.value })} /></label>
     <label className="muted flex items-center gap-2 text-sm">To <input type="date" className="field !w-40 text-base" value={filter.draft.to} onChange={(e) => filter.setDraft({ ...filter.draft, to: e.target.value })} /></label>
-    <button type="button" className="btn btn-outline" onClick={filter.apply}>Apply</button>
+    <button type="button" className="btn btn-primary" onClick={filter.apply}>Apply</button>
     <button type="button" className="btn btn-outline" onClick={filter.clear}>Clear dates</button>
-  </div>
+  </>
 );
 
 const isId = (v: string | number) => typeof v === 'string' && /^(BT|SV|TK|TR|AD|VD|SD)-[A-Z0-9]+$/.test(v);
 
 export function DataTable<T extends { id: string }>({ columns, rows, actions, empty }: { columns: Column<T>[]; rows: T[]; actions?: (row: T) => React.ReactNode; empty?: React.ReactNode }) {
   return (
-    <div className="table-wrap" tabIndex={0} role="region" aria-label="Results table">
+    <div className="table-wrap">
       <table className="table">
         <thead>
           <tr>

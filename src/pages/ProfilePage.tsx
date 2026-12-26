@@ -24,11 +24,12 @@ export const ProfilePage: React.FC = () => {
   const points = wallet(db, user.id).points;
   return (
     <div className="page-wide !px-4 sm:!px-6">
+      <p className="eyebrow">Account</p>
       <h1 className="title">My Profile</h1>
       <p className="sub mb-4">View your account identity, role, reward details, and quick actions.</p>
       <div className="card mb-4 flex flex-wrap items-center gap-5 p-5">
         <Avatar initials={user.initials} image={user.avatar} className="h-20 w-20 rounded-full text-2xl" />
-        <div className="flex-1"><p className="muted text-sm">{user.roleLabel}</p><p className="text-xl font-semibold">{user.name}</p><p className="muted break-all">{user.email}</p><p className="muted text-sm">Use JPG or PNG for your account avatar.</p></div>
+        <div className="flex-1"><p className="eyebrow">{user.roleLabel}</p><p className="text-xl font-semibold">{user.name}</p><p className="muted break-all">{user.email}</p><p className="muted text-sm">Use JPG or PNG for your account avatar.</p></div>
         <div className="flex flex-col items-end gap-2">
           <span className="badge b-soft">Active</span>
           <div className="flex gap-2">

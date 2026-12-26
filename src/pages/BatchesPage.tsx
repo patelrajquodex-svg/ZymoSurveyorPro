@@ -52,7 +52,7 @@ const Selected: React.FC<{ row?: Row }> = ({ row }) => {
   return (
     <>
       <div className="flex items-start justify-between gap-2 p-4">
-        <div className="min-w-0"><p className="text-xl font-medium leading-snug">{info.surveyor}</p><p className="muted id">{row.id}</p><p className="muted text-sm">{dmy(row.createdAt)}</p></div>
+        <div className="min-w-0"><p className="stat-label">Selected batch</p><p className="id text-[1.05rem] font-medium">{row.id}</p><p className="muted text-sm">{info.surveyor} - {dmy(row.createdAt)}</p></div>
         <button type="button" className="btn btn-primary btn-sm !py-1" onClick={() => navigate(`/batches/${row.id}`)}><Icon name="search" /> Open</button>
       </div>
       <div className="rule space-y-3 p-4">
@@ -60,7 +60,7 @@ const Selected: React.FC<{ row?: Row }> = ({ row }) => {
           {[['Assigned validator', info.validator], ['Assigned admin', info.admin], ['Workflow status', info.workflow], ['Reward status', info.reward], ['Stage', row.stage]].map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className="muted">{k}</dt><dd className="text-right font-medium">{k === 'Stage' ? sentence(v) : v}</dd></div>)}
         </dl>
         <div className="rule grid grid-cols-3 gap-x-3 gap-y-4 pt-4">
-          {([['Total', info.total], ['Fully approved', info.approved], ['Validator pending', info.validatorPending], ['Admin pending', info.adminPending], ['Rejected surveys', info.rejected], ['Duplicate flags', info.duplicates]] as const).map(([k, v]) => <div key={k}><p className="text-[1.6rem] leading-tight">{v}</p><p className="muted text-xs">{k}</p></div>)}
+          {([['Total', info.total], ['Fully approved', info.approved], ['Validator pending', info.validatorPending], ['Admin pending', info.adminPending], ['Rejected surveys', info.rejected], ['Duplicate flags', info.duplicates]] as const).map(([k, v]) => <div key={k}><p className="text-xl font-semibold tabular-nums">{v}</p><p className="muted text-xs">{k}</p></div>)}
         </div>
         <p className="rule pt-4 font-medium">Survey breakdown</p>
         {kinds.filter(([, l]) => l.length > 0).map(([name, list]) => {
@@ -128,8 +128,9 @@ export const BatchesPage: React.FC = () => {
   const inRevaluation = tab === 'revaluation';
 
   return (
-    <div className="page-wide">
+    <div className="page !px-4 sm:!px-9">
       <PageHead
+        eyebrow={isSuper ? 'Zymo review system' : `${user.roleLabel} review`}
         title={isSuper ? 'Super Admin Control Room' : 'My Assigned Batches'}
         text={isSuper ? 'Track review progress, flagged outcomes, and reward credits.' : undefined}
         aside={<><span className="muted mr-1 font-medium">{inRevaluation ? requests.length : list.length} results</span><span className="flex gap-2 text-base"><ColumnsMenu columns={columns} /><ExportMenu name="batch_review_list" columns={columns.shown} page={list} all={list} /></span></>}
@@ -149,20 +150,21 @@ export const BatchesPage: React.FC = () => {
       </div>
       {inRevaluation ? <div className="card p-4"><ReevaluationList mine /></div> : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,29%)]">
-          <div className="card flex flex-col lg:h-[max(560px,calc(100vh-330px))]">
+          <div className="card flex flex-col lg:h-[620px]">
             <div className="flex items-center gap-4 p-3" style={{ borderBottom: '1px solid var(--line)' }}>
               <div className="relative flex-1 sm:max-w-[52%]"><Icon name="search" className="muted absolute left-3 top-2" /><input className="field !pl-10" aria-label="Search batches" placeholder="Search batch, surveyor, reviewer" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
               <span className="muted mx-auto hidden text-sm font-medium sm:inline">{list.length} results</span>
               <button type="button" className="btn btn-outline btn-icon" aria-label="Refresh batches" onClick={refresh}><Icon name="arrow-clockwise" /></button>
             </div>
-            <div className="flex-1 overflow-y-auto">
-              {loading ? <Empty icon="arrow-repeat" title="Loading batches" text="Fetching review queue." /> : list.length === 0 ? <Empty figure="drawer" title="No matching batches" text="Change the tab or search text" /> : list.map((r) => {
+            <div className="flex-1 space-y-2 overflow-y-auto p-3">
+              {loading ? <Empty icon="arrow-repeat" title="Loading batches" text="Fetching review queue." /> : list.length === 0 ? <Empty title="No matching batches" text="Change the tab or search text." /> : list.map((r) => {
                 const { info } = r;
                 const ready = !isSuper && mineActive(r) && info.pending === 0;
                 return (
                   <button key={r.id} type="button" className={`row-card ${current?.id === r.id ? 'on' : ''}`} onDoubleClick={() => navigate(`/batches/${r.id}`)} onClick={(e) => (e.detail === 0 && current?.id === r.id ? navigate(`/batches/${r.id}`) : setSelected(r.id))}>
-                    <span className="flex items-start justify-between gap-2"><span className="min-w-0"><span className="block text-[1.05rem] font-medium leading-snug">{info.surveyor}</span><span className="muted id block">{r.id}</span></span><span className={`badge ${badge(info.workflow)}`}>{info.workflow}</span></span>
-                    <span className="muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span className="flex items-start justify-between gap-2"><span className="id font-medium">{r.id}</span><span className={`badge ${badge(info.workflow)}`}>{info.workflow}</span></span>
+                    <span className="muted block text-sm">{info.surveyor}</span>
+                    <span className="muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                       <span>{info.type}</span><span>{info.total} surveys</span><span>{info.submitted ? `${info.pending} pending` : 'Not submitted'}</span><span>{dmy(r.createdAt)}</span>
                       {info.rejected ? <span className="chip bad">{info.rejected} rejected</span> : info.duplicates ? <span className="chip bad">{info.duplicates} duplicate</span> : <span>No review flags</span>}
                       {ready && <span className="chip ok">Ready to complete review</span>}
@@ -173,7 +175,7 @@ export const BatchesPage: React.FC = () => {
               })}
             </div>
           </div>
-          <div className={`card ink overflow-y-auto lg:h-[max(560px,calc(100vh-330px))] ${current ? '' : 'p-2'}`}><Selected key={current?.id} row={current} /></div>
+          <div className={`card overflow-y-auto lg:h-[620px] ${current ? '' : 'p-2'}`}><Selected key={current?.id} row={current} /></div>
         </div>
       )}
     </div>

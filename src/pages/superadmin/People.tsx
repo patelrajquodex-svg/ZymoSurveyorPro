@@ -88,17 +88,17 @@ export const PeoplePage: React.FC<{ role: PersonRole }> = ({ role }) => {
   const plural = `${role.toLowerCase()}s`;
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <h1 className="title mb-5">{role === 'Admin' ? 'Admins' : `${role}s`}</h1>
+      <h1 className="sr-only">{role === 'Admin' ? 'Admins' : `${role}s`}</h1>
       <div className="panel">
         <div className="mb-4 flex flex-wrap items-center gap-2.5">
-          <input className="field !w-64" aria-label={`Search ${plural}`} placeholder={`Search ${plural}`} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="field !w-64 shadow-md" aria-label={`Search ${plural}`} placeholder={`Search ${plural}`} value={query} onChange={(e) => setQuery(e.target.value)} />
           <DateFilter filter={dates} />
           <span className="ml-auto flex flex-wrap gap-2"><ColumnsMenu columns={columns} /><ExportMenu name={plural} columns={columns.shown} page={pager.rows} all={rows} />{!surveyor && <button type="button" className="btn btn-primary" onClick={() => setAdd(true)}>Add {role}</button>}</span>
         </div>
         <DataTable columns={columns.shown} rows={pager.rows} actions={(p) => (
           <>
             <Link to={`/users/${PATH[role]}/${p.id}`} className="btn btn-sm btn-light !py-1 !text-[var(--accent)]">View</Link>
-            {surveyor ? p.upiStatus === 'PENDING' && <button type="button" className={`btn btn-sm ${p.upi ? 'btn-primary' : 'btn-outline'} !py-1`} onClick={() => setUpi(p)}>Review UPI</button> : <button type="button" className={`btn btn-sm btn-light !py-1 ${p.active ? '!text-[var(--danger)]' : ''}`} onClick={() => setToggle(p)}>{p.active ? 'Deactivate' : 'Activate'}</button>}
+            {surveyor ? p.upiStatus === 'PENDING' && <button type="button" className="btn btn-sm btn-primary !py-1" onClick={() => setUpi(p)}>Review UPI</button> : <button type="button" className={`btn btn-sm btn-light !py-1 ${p.active ? '!text-[var(--danger)]' : ''}`} onClick={() => setToggle(p)}>{p.active ? 'Deactivate' : 'Activate'}</button>}
           </>
         )} />
         <Pager pager={pager} />
@@ -211,7 +211,7 @@ export const RestrictedAccessPage: React.FC = () => {
   const rows = all.filter((p) => !role || p.role === role);
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="Restricted Access" text="See who has temporary access restrictions, why they were applied, and restore access from their profile." aside={<span className="muted font-medium">{all.length} active restrictions</span>} />
+      <PageHead eyebrow="People" title="Restricted Access" text="See who has temporary access restrictions, why they were applied, and restore access from their profile." aside={<span className="muted font-medium">{all.length} active restrictions</span>} />
       <div className="panel">
         <div className="mb-3 flex items-end justify-between gap-3"><Field label="Filter by role" className="w-60"><Select value={role} onChange={setRole} options={[['', 'All roles'], ['Surveyor', 'Surveyors'], ['Admin', 'Admins'], ['Validator', 'Validators']]} /></Field><RefreshButton label="Refresh" onRefresh={() => setRole('')} /></div>
         {rows.length === 0 ? <p className="muted">No temporary access restrictions are active.</p> : <DataTable rows={rows} columns={[{ key: 'i', label: 'Zymo ID', text: (p) => p.id }, { key: 'n', label: 'Name', text: (p) => fullName(p) }, { key: 'r', label: 'Role', text: (p) => p.role }, { key: 'x', label: 'Restrictions', text: (p) => p.restrictions.join(', ') }, { key: 'w', label: 'Reason', text: (p) => p.restrictionReason }]} actions={(p) => <Link className="btn btn-sm btn-light !py-1" to={`/users/${PATH[p.role]}/${p.id}`}>View</Link>} />}
@@ -245,7 +245,7 @@ export const PermissionsPage: React.FC = () => {
   const cell = (ok: boolean) => <td><span className={`badge ${ok ? 'b-soft' : 'b-soft-grey'}`}>{ok ? 'Allowed' : 'Blocked'}</span></td>;
   return (
     <div className="page !px-4 sm:!px-9">
-      <PageHead title="Role Permissions" text="Current role capability matrix for Super Admin, Admin, and Validator users." aside={<span className="muted font-medium">{PERMISSIONS.length} features</span>} />
+      <PageHead eyebrow="Core control" title="Role Permissions" text="Current role capability matrix for Super Admin, Admin, and Validator users." aside={<span className="muted font-medium">{PERMISSIONS.length} features</span>} />
       <div className="card table-wrap"><table className="table"><thead><tr>{['Feature', 'Super Admin', 'Admin', 'Validator', 'Notes'].map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{pager.rows.map(([name, admin, validator, notes]) => <tr key={name}><td className="font-medium">{name}</td>{cell(true)}{cell(!!admin)}{cell(!!validator)}<td>{notes}</td></tr>)}</tbody></table></div>
       <Pager pager={pager} detailed />
     </div>

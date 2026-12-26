@@ -95,7 +95,7 @@ const ShopListPage: React.FC = () => {
     });
   }, [mine, area, kind, source, query, detail, shopChecks]);
 
-  if (!list) return <div className="page"><PageHead title="Loading the shop list" /></div>;
+  if (!list) return <div className="page"><PageHead eyebrow="Shop list" title="Loading the shop list" /></div>;
 
   const statusOf = (s: ListedShop) => checkOf(shopChecks, s).status;
   const rows = chosen.filter((s) => statusOf(s) === status);
@@ -125,6 +125,7 @@ const ShopListPage: React.FC = () => {
   return (
     <div className="page-wide !px-4 sm:!px-6">
       <PageHead
+        eyebrow={isSuper ? 'Operations' : 'Validator review'}
         title="Shop List"
         text={isSuper ? 'Scraped shops, and the validator who checks each area.' : 'Scraped shops in your areas. Check that each one really exists and complete its details.'}
         aside={isSuper && <button type="button" className="btn btn-outline text-base" onClick={() => setDialog('areas')}><Icon name="people" /> Assign areas</button>}
@@ -143,16 +144,16 @@ const ShopListPage: React.FC = () => {
         <Select aria-label="Source" className="lg:!w-auto" value={source} onChange={pick(setSource)} options={[['', 'Scraped and found'], ['scraped', 'Scraped only'], ['found', 'Found by surveyors']]} />
         <Select aria-label="Details" className="lg:!w-auto" value={detail} onChange={pick(setDetail)} options={[['', 'Any details'], ['complete', 'All details present'], ['phone', 'Contact missing or doubtful'], ['address', 'Address missing or doubtful'], ['name', 'Name missing or doubtful'], ['type', 'Shop type missing'], ['pin', 'PIN code missing'], ['repeat', 'Listed more than once']]} />
       </div>
-      <div data-own-keys="" className="card grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100vh-270px)] lg:min-h-[520px] lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div data-own-keys="" className="card grid overflow-hidden lg:h-[calc(100vh-270px)] lg:min-h-[520px] lg:grid-cols-[340px_minmax(0,1fr)]">
         <ShopKeys next={index >= 0 && index < shown.length - 1 ? () => move(1) : undefined} back={index > 0 ? () => move(-1) : undefined} />
         <div className="flex min-h-0 flex-col" style={{ borderRight: '1px solid var(--line)' }}>
           <div className="max-h-[320px] min-h-0 flex-1 overflow-y-auto lg:max-h-none">
-            {shown.length === 0 && <Empty figure="loupe" title="No shops here" text="Try another tab or fewer filters" />}
+            {shown.length === 0 && <Empty title="No shops here" text="Try another tab or fewer filters." />}
             {shown.map((s) => {
               const x = corrected(s, shopChecks[s.id]);
               const left = fieldChecks(x, shopChecks[s.id]?.confirmed).filter((f) => f.state !== 'ok').length;
               return (
-                <button key={s.id} type="button" aria-current={s === raw || undefined} onClick={() => setSelected(s.id)} className={`pick ${s === raw ? 'on' : ''}`}>
+                <button key={s.id} type="button" aria-current={s === raw || undefined} onClick={() => setSelected(s.id)} className="block w-full px-4 py-3 text-left" style={{ borderBottom: '1px solid var(--line)', borderLeft: `3px solid ${s === raw ? 'var(--accent)' : 'transparent'}`, background: s === raw ? 'var(--tint-strong)' : undefined }}>
                   <span className="block font-medium">{x.name}</span>
                   <span className="muted block text-sm">{x.type || 'No shop type'}, {s.area}</span>
                   <span className="block text-sm">{left ? `${left} detail${left === 1 ? '' : 's'} to fix` : 'All details present'}</span>
@@ -164,8 +165,8 @@ const ShopListPage: React.FC = () => {
         </div>
         {shop && raw && proof ? (
           <div className="flex min-h-0 flex-col">
-            <div className="ink flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-              <div className="min-w-0"><p className="muted text-sm">{KINDS[shop.kind]} in {shop.area}</p><h2 className="break-words text-xl font-medium">{shop.name}</h2></div>
+            <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
+              <div className="min-w-0"><p className="muted text-sm">{KINDS[shop.kind]} in {shop.area}</p><h2 className="break-words text-lg font-medium">{shop.name}</h2></div>
               <span className={`badge ${BADGE[check.status]}`}>{STATUS[check.status]}</span>
             </div>
             <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5" key={raw.id}>

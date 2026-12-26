@@ -33,9 +33,9 @@ export const MaintenancePage: React.FC = () => {
   const minutes = (s: string, e: string) => (e ? `${Math.floor((Date.parse(e) - Date.parse(s)) / 60000)}m` : 'Running');
   return (
     <div className="page !px-4 sm:!px-9">
-      <PageHead title="Maintenance Mode" text="Pause surveyor app write actions during deployments or planned downtime without blocking the admin panel." aside={<><span className="muted">Last updated {us(m.updatedAt)}</span><button type="button" className="btn btn-primary text-base" onClick={refresh}><Icon name="arrow-repeat" /> Refresh</button></>} />
+      <PageHead eyebrow="System" title="Maintenance Mode" text="Pause surveyor app write actions during deployments or planned downtime without blocking the admin panel." aside={<><span className="muted">Last updated {us(m.updatedAt)}</span><button type="button" className="btn btn-primary text-base" onClick={refresh}><Icon name="arrow-repeat" /> Refresh</button></>} />
       {loading ? <Empty icon="arrow-repeat" title="Loading maintenance mode" text="Reading current app access state." /> : (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)]">
           <div className="card space-y-3 p-4">
             <div className="flex justify-between gap-2"><h2 className="text-lg font-medium">Surveyor app maintenance</h2><span className={`badge h-fit ${m.active ? 'b-amber' : 'b-soft'}`}>{m.active ? 'Enabled' : 'Disabled'}</span></div>
             <p className="muted">When enabled, surveyors can keep entered survey data, but submit/sync actions are blocked until maintenance is disabled.</p>
@@ -61,7 +61,7 @@ export const HealthPage: React.FC = () => {
   const { loading, refresh } = useRefresh();
   return (
     <div className="page !px-4 sm:!px-9">
-      <PageHead title="Health Status" text="Check backend, database, storage, and push notification readiness before testing or deployment." aside={<><span className="muted">Last checked {us(checked)}</span><button type="button" className="btn btn-primary text-base" onClick={() => { refresh(); setChecked(toIso(new Date())); }}><Icon name="arrow-repeat" /> Refresh</button></>} />
+      <PageHead eyebrow="System" title="Health Status" text="Check backend, database, storage, and push notification readiness before testing or deployment." aside={<><span className="muted">Last checked {us(checked)}</span><button type="button" className="btn btn-primary text-base" onClick={() => { refresh(); setChecked(toIso(new Date())); }}><Icon name="arrow-repeat" /> Refresh</button></>} />
       {loading ? <Empty icon="arrow-repeat" title="Checking system health" text="Reading service status." /> : (
         <>
           <h2 className="mb-2 text-lg font-medium">Deployed versions</h2>
@@ -120,7 +120,7 @@ export const WorkTypesPage: React.FC = () => {
   const label = shop ? 'Shop Type' : 'Work Type';
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="Work & Shop Types" aside={<button type="button" className="btn btn-primary text-base" onClick={() => setAdd(true)}><Icon name="plus-lg" className="text-sm" /> Add {label}</button>} />
+      <PageHead eyebrow="Survey settings" title="Work & Shop Types" aside={<button type="button" className="btn btn-primary text-base" onClick={() => setAdd(true)}><Icon name="plus-lg" className="text-sm" /> Add {label}</button>} />
       <div className="tabs">{[false, true].map((s) => <button key={String(s)} type="button" aria-pressed={shop === s} className={`tab ${shop === s ? 'on' : ''}`} onClick={() => { cue('tab'); setShop(s); }}>{s ? 'Shop Types' : 'Work Types'}</button>)}<TabLine on={String(shop)} /></div>
       <OptionTable key={label} kind={shop ? 'shopTypes' : 'workTypes'} label={label} adding={add} onAdded={() => setAdd(false)} />
     </div>
@@ -130,7 +130,7 @@ export const RegionsPage: React.FC = () => {
   const [add, setAdd] = useState(false);
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="Regions" aside={<button type="button" className="btn btn-primary text-base" onClick={() => setAdd(true)}><Icon name="plus-lg" className="text-sm" /> Add Region</button>} />
+      <PageHead eyebrow="Survey settings" title="Regions" aside={<button type="button" className="btn btn-primary text-base" onClick={() => setAdd(true)}><Icon name="plus-lg" className="text-sm" /> Add Region</button>} />
       <OptionTable kind="regions" label="Region" adding={add} onAdded={() => setAdd(false)} />
     </div>
   );
@@ -145,7 +145,7 @@ export const SuggestionsPage: React.FC = () => {
   const set = (s: Suggestion, status: Suggestion['status'], linkedTo = '') => { act((d) => { const x = d.suggestions.find((i) => i.id === s.id); if (x) Object.assign(x, { status, linkedTo }); }, { module: 'work', action: `Suggestion ${status.toLowerCase()}`, details: s.text }); toast(`Suggestion ${status.toLowerCase()}.`); };
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="Classification Suggestions" aside={<button type="button" className="btn btn-outline btn-icon" aria-label="Refresh" onClick={refresh}><Icon name="arrow-repeat" /></button>} />
+      <PageHead eyebrow="Survey settings" title="Classification Suggestions" aside={<button type="button" className="btn btn-outline btn-icon" aria-label="Refresh" onClick={refresh}><Icon name="arrow-repeat" /></button>} />
       <div className="tabs mb-3">{['Pending', 'Resolved', 'Dismissed', 'All'].map((t) => <button key={t} type="button" aria-pressed={tab === t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => { cue('tab'); setTab(t); refresh(); }}>{t}</button>)}<TabLine on={tab} /></div>
       {loading ? <p>Loading suggestions...</p> : (
         <>
@@ -163,7 +163,7 @@ export const AdvancedFiltersPage: React.FC = () => {
   const rows = FILTERS.filter((f) => `${f.page} ${f.name} ${f.values}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="page !px-4 sm:!px-9">
-      <PageHead title="Advanced Filter Center" text="Checklist of key filters Super Admin needs across operational pages." />
+      <PageHead eyebrow="Operations" title="Advanced Filter Center" text="Checklist of key filters Super Admin needs across operational pages." />
       <input className="field mb-3 !w-60" aria-label="Search filters" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="card"><DataTable rows={rows} empty={<Empty title="No filters match" />} columns={[{ key: 'p', label: 'Page', text: () => '', cell: (f) => <Link className="hover:underline" to={f.to}>{f.page}</Link> }, { key: 'f', label: 'Filter', text: () => '', cell: (f) => <strong className="font-medium">{f.name}</strong> }, { key: 'v', label: 'Values Needed', text: (f) => f.values }, { key: 's', label: 'Status', text: () => '', cell: () => <span className="badge b-soft-amber">Standardize in page</span> }]} /></div>
     </div>
@@ -179,7 +179,7 @@ export const AuditLogsPage: React.FC = () => {
   const pager = usePager(rows);
   return (
     <div className="page !px-4 sm:!px-9">
-      <PageHead title="Audit Logs" text="Saved activity trail for portal actions." aside={<span className="muted font-medium">{rows.length} records</span>} />
+      <PageHead eyebrow="Core control" title="Audit Logs" text="Saved activity trail for portal actions." aside={<span className="muted font-medium">{rows.length} records</span>} />
       <div className="mb-3 flex flex-wrap gap-2"><input className="field !w-56" aria-label="Search audit logs" value={q} onChange={(e) => setQ(e.target.value)} /><Select aria-label="Module" className="!w-44" value={module} onChange={setModule} options={[['', 'All modules'], ['stories', 'Stories'], ['announcements', 'Home banners'], ['notifications', 'Notifications'], ...[...new Set(db.audit.map((a) => a.module))].filter((m) => !['stories', 'announcements', 'notifications'].includes(m)).sort().map((m): [string, string] => [m, m[0].toUpperCase() + m.slice(1)])]} /><Select aria-label="Status" className="!w-40" value={status} onChange={setStatus} options={[['', 'All statuses'], 'Success', 'Sent', 'Failed']} /></div>
       <div className="card"><DataTable rows={pager.rows} empty={<Empty title="No audit records" text="Change the filters to see activity." />} columns={[{ key: 't', label: 'Time', text: (a) => us(a.at) }, { key: 'm', label: 'Module', text: (a) => a.module }, { key: 'a', label: 'Action', text: (a) => a.action }, { key: 's', label: 'Status', text: () => '', cell: (a) => <span className={`badge ${a.status === 'Failed' ? 'b-soft-red' : 'b-soft'}`}>{a.status}</span> }, { key: 'c', label: 'Actor', text: (a) => a.actor }, { key: 'd', label: 'Details', text: (a) => a.details }]} /></div>
       <Pager pager={pager} detailed />
@@ -190,7 +190,7 @@ export const AuditLogsPage: React.FC = () => {
 const REPORTS = [['Survey Operations', 'Survey volume, pending, verified, rejected, and region quality.', '/surveys'], ['Batch Review', 'Batch stages, validation status, admin approval, and overdue review candidates.', '/batches'], ['Users', 'Admins, validators, surveyors, active status, and account creation trends.', '/users/surveyors'], ['Rewards', 'Reward settings, reward history, points, and cash liability.', '/reward-settings'], ['Revaluation', 'Revaluation requests, approval status, and rejected reasons.', '/survey/revaluation'], ['Payments', 'Manual payout request list and downloadable payout report.', '/payment/request']];
 export const ReportsPage: React.FC = () => (
   <div className="page !px-4 sm:!px-9">
-    <PageHead title="Report Center" text="One place to jump into the operational reports used by Super Admin." />
+    <PageHead eyebrow="Reports" title="Report Center" text="One place to jump into the operational reports used by Super Admin." />
     <div className="grid gap-3 md:grid-cols-3">{REPORTS.map(([name, text, to]) => <Link key={name} to={to} className="card p-3 text-[var(--accent)] underline hover:border-[var(--accent)] dark:text-[var(--accent)]"><strong className="font-medium">{name}</strong><span className="block">{text}</span></Link>)}</div>
   </div>
 );
@@ -208,7 +208,7 @@ export const LoginHistoryPage: React.FC = () => {
   const ending = active.find((l) => l.id === end);
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="Login History" text="Review admin panel sign-ins, failed attempts, and currently active sessions." aside={<span className="muted font-medium">{active.length} active sessions</span>} />
+      <PageHead eyebrow="System" title="Login History" text="Review admin panel sign-ins, failed attempts, and currently active sessions." aside={<span className="muted font-medium">{active.length} active sessions</span>} />
       <div className="mb-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">{([['Active sessions', active.length], ['Successful logins', rows.filter((l) => l.ok).length], ['Failed attempts', rows.filter((l) => !l.ok).length], ['Matching history', rows.length]] as const).map(([k, v]) => <div key={k} className="stat"><p className="muted text-sm">{k}</p><p className="text-2xl font-medium">{v}</p></div>)}</div>
       <form className="panel mb-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); setF(draft); refresh(); }}>
         <Field label="Search"><input className="field" placeholder="Email, ID, IP, device" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} /></Field><Field label="Role"><Select value={draft.role} onChange={(role) => setDraft({ ...draft, role })} options={[['', 'All roles'], 'Super Admin', 'Admin', 'Validator']} /></Field><Field label="Status"><Select value={draft.status} onChange={(status) => setDraft({ ...draft, status })} options={[['', 'All statuses'], ['ok', 'Successful logins'], ['failed', 'Failed attempts']]} /></Field><Field label="Start date"><input type="date" className="field" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field><Field label="End date"><input type="date" className="field" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field><button type="submit" className="btn btn-primary px-7">Apply</button>

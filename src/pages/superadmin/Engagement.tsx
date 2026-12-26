@@ -68,7 +68,7 @@ export const BannersPage: React.FC = () => {
             </div>
           )}
         </div>
-        <div className="my-4 flex flex-wrap items-center gap-2.5"><input className="field min-w-[14rem] !w-auto flex-1" aria-label="Search home banners" placeholder="Search home banners" value={query} onChange={(e) => setQuery(e.target.value)} /><DateFilter filter={dates} /><button type="button" className="btn btn-primary" onClick={() => setAdd(true)}>Add Home Banner</button></div>
+        <div className="my-4 flex flex-wrap items-center gap-2.5"><input className="field min-w-[14rem] !w-auto flex-1 shadow-md" aria-label="Search home banners" placeholder="Search home banners" value={query} onChange={(e) => setQuery(e.target.value)} /><DateFilter filter={dates} /><button type="button" className="btn btn-primary" onClick={() => setAdd(true)}>Add Home Banner</button></div>
         <DataTable rows={pager.rows} columns={[
           { key: 'c', label: 'Content', text: (b) => b.content }, { key: 'u', label: 'URL', text: (b) => b.url || 'No link' },
           { key: 'r', label: 'Record', text: () => '', cell: (b) => <span className={`badge ${b.id === merged[0].id ? 'b-green' : 'b-grey'}`}>{b.id === merged[0].id ? 'Newest' : 'Previous'}</span> },
@@ -149,7 +149,7 @@ export const StoriesPage: React.FC = () => {
   const media = (s: Story, cls: string) => (s.type === 'video' ? <video src={s.media} className={cls} muted controls={cls.includes('w-full')} /> : <img src={s.media} alt={s.title} className={cls} />);
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="Stories" text="Manage app story media, target audience, expiry, ordering, and open analytics from one admin workspace." aside={<span className="muted font-medium">{list.length} stories</span>} />
+      <PageHead eyebrow="Surveyor app" title="Stories" text="Manage app story media, target audience, expiry, ordering, and open analytics from one admin workspace." aside={<span className="muted font-medium">{list.length} stories</span>} />
       <div className="panel">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{([['Total', list.length], ['Enabled', n((s) => s.enabled)], ['Disabled', n((s) => !s.enabled)], ['Expired', n(expired)], ['Forever', n((s) => !s.expiresAt)], ['Media', `${n((s) => s.type === 'image')} image / ${n((s) => s.type === 'video')} video`], ['Audience', `${n((s) => s.audience === 'Surveyors')} surveyor / ${n((s) => s.audience === 'Everyone')} all`]] as const).map(([k, v]) => <div key={k} className="card px-3 py-2"><p className="muted text-xs">{k}</p><p className="font-medium">{v}</p></div>)}</div>
         <form className="mt-4 grid gap-4 md:grid-cols-3" onSubmit={submit}>
@@ -216,13 +216,13 @@ export const NotificationsPage: React.FC = () => {
   };
   return (
     <div className="page !px-4 sm:!px-9">
-      <PageHead title="Notifications" text="Send global device pushes or internal app inbox notifications, then review both histories from one place." aside={<span className="muted font-medium">{rows.length} records</span>} />
+      <PageHead eyebrow="User communication" title="Notifications" text="Send global device pushes or internal app inbox notifications, then review both histories from one place." aside={<span className="muted font-medium">{rows.length} records</span>} />
       <div className="mb-4 grid items-stretch gap-3 md:grid-cols-2 xl:w-2/3">
         <div className="card space-y-2 p-3"><div className="mb-2 flex justify-between"><strong className="font-medium">Global Push Notification</strong><span className="muted text-xs">Outside-app device push</span></div><input className="field" aria-label="Push title" value={push.title} onChange={(e) => setPush({ ...push, title: e.target.value })} /><textarea className="field" rows={3} aria-label="Push message" value={push.body} onChange={(e) => setPush({ ...push, body: e.target.value })} /><button type="button" className="btn btn-primary w-full" disabled={!push.title.trim() || !push.body.trim()} onClick={sendPush}>Send Global Push</button></div>
         <div className="card space-y-2 p-3"><div className="mb-2 flex justify-between"><strong className="font-medium">Internal App Notification</strong><span className="muted text-xs">Shows inside Android bell inbox</span></div><input className="field" aria-label="Notification title" value={inner.title} onChange={(e) => setInner({ ...inner, title: e.target.value })} /><textarea className="field" rows={3} aria-label="Notification message" value={inner.body} onChange={(e) => setInner({ ...inner, body: e.target.value })} /><Select aria-label="Target" value={inner.target} onChange={(target) => setInner({ ...inner, target })} options={TARGETS} /><FileField key={round} label="Notification image" onData={(image) => setInner((x) => ({ ...x, image }))} /><button type="button" className="btn btn-primary w-full" disabled={!inner.title.trim() || !inner.body.trim()} onClick={sendInner}>Send Inside App</button></div>
       </div>
       <div className="mb-3 flex flex-wrap gap-2"><input className="field !w-56" aria-label="Search notifications" value={q} onChange={(e) => setQ(e.target.value)} /><Select aria-label="Channel" className="!w-40" value={channel} onChange={setChannel} options={[['', 'All channels'], ['Global push', 'Global push'], ['Internal app', 'Internal app']]} /><Select aria-label="Status" className="!w-40" value={status} onChange={setStatus} options={[['', 'All statuses'], 'Sent', 'Partial', 'Failed']} /></div>
-      <div className="card"><DataTable rows={pager.rows} empty={<Empty figure="dish" title="No notification history yet" text="Global push and internal app notifications will appear here." />} columns={[
+      <div className="card"><DataTable rows={pager.rows} empty={<Empty title="No notification history yet" text="Global push and internal app notifications will appear here." />} columns={[
         { key: 't', label: 'Time', text: (r) => us(r.at) }, { key: 'i', label: 'Title', text: () => '', cell: (r) => <strong className="font-medium">{r.title}</strong> }, { key: 'm', label: 'Message', text: (r) => r.message }, { key: 'c', label: 'Channel', text: (r) => r.channel }, { key: 'g', label: 'Image', text: (r) => (r.image ? 'Yes' : '-') }, { key: 'a', label: 'Target', text: (r) => r.target },
         { key: 's', label: 'Status', text: () => '', cell: (r) => <><span className={`badge ${r.status === 'Sent' ? 'b-soft' : r.status === 'Partial' ? 'b-soft-amber' : 'b-soft-grey'}`}>{r.status}</span>{r.note && <span className="muted mt-1 block max-w-[16rem] text-xs">{r.note}</span>}</> },
         { key: 'r', label: 'Requested', text: (r) => r.requested }, { key: 'n', label: 'Sent', text: (r) => r.sent }, { key: 'f', label: 'Failed', text: (r) => r.failed }, { key: 'b', label: 'Sent By', text: (r) => r.by },
@@ -249,7 +249,7 @@ export const FaqPage: React.FC = () => {
   };
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="FAQ" text="Manage Android app FAQ questions without shipping a new app build." aside={<span className="muted font-medium">{db.faqs.filter((x) => x.active).length} active / {db.faqs.length} total</span>} />
+      <PageHead eyebrow="Content" title="FAQ" text="Manage Android app FAQ questions without shipping a new app build." aside={<span className="muted font-medium">{db.faqs.filter((x) => x.active).length} active / {db.faqs.length} total</span>} />
       <form className="panel mb-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr]" onSubmit={save}>
         <Field label="Question"><input className="field" value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} /></Field><Field label="Category"><input className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} /></Field><Field label="Status"><Select value={f.active ? 'Active' : 'Inactive'} onChange={(v) => setF({ ...f, active: v === 'Active' })} options={['Active', 'Inactive']} /></Field>
         <Field label="Answer" className="md:col-span-3"><textarea className="field" rows={4} value={f.answer} onChange={(e) => setF({ ...f, answer: e.target.value })} /></Field>
@@ -282,7 +282,7 @@ export const MediaLibraryPage: React.FC = () => {
   const videos = all.filter(isVideo).length;
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="Media Library" text="Review uploaded local media, check broken references, and clean unused files safely." aside={<span className="muted font-medium">{all.length} files · {total}</span>} />
+      <PageHead eyebrow="Content" title="Media Library" text="Review uploaded local media, check broken references, and clean unused files safely." aside={<span className="muted font-medium">{all.length} files · {total}</span>} />
       <div className="mb-3 grid grid-cols-2 gap-2.5 lg:grid-cols-5">{([['Total storage', total], ['In use', all.filter((m) => m.usedBy).length], ['Unused files', all.filter((m) => !m.usedBy).length], ['Images / videos', `${all.length - videos} / ${videos}`], ['Broken refs', all.filter((m) => !m.preview).length]] as const).map(([k, v]) => <div key={k} className="stat"><p className="stat-label">{k}</p><p className="stat-value">{v}</p></div>)}</div>
       <form className="panel mb-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_.7fr_1fr_1fr_1fr]" onSubmit={(e) => { e.preventDefault(); setF(draft); }}>
         <Field label="Search"><input className="field" placeholder="File, folder, or linked item" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} /></Field>
@@ -293,7 +293,7 @@ export const MediaLibraryPage: React.FC = () => {
         <button type="submit" className="btn btn-primary">Apply</button>
       </form>
       <div className="panel">
-        <DataTable rows={pager.rows} empty={<Empty figure="drawer" title="No media found" text="Change the filters and apply again" />} columns={[
+        <DataTable rows={pager.rows} empty={<Empty title="No media found" text="Change the filters and apply again." />} columns={[
           { key: 'p', label: 'Preview', text: () => '', cell: (m) => (isVideo(m) ? <video src={m.preview} className="h-14 w-20 rounded object-cover" muted /> : <img src={m.preview} alt="" className="h-14 w-20 rounded object-cover" />) },
           { key: 'f', label: 'File', text: () => '', cell: (m) => <div className="max-w-[24rem]"><strong className="break-all font-medium">{m.name}</strong><span className="muted block break-all text-sm">{m.path}</span></div> },
           { key: 't', label: 'Type', text: (m) => (isVideo(m) ? 'Video' : 'Image') }, { key: 'z', label: 'Size', text: (m) => size(m.kb) }, { key: 's', label: 'Status', text: () => '', cell: (m) => <span className={`badge ${m.usedBy ? 'b-green' : 'b-amber'}`}>{m.usedBy ? 'In use' : 'Unused'}</span> },

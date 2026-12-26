@@ -9,7 +9,7 @@ const SurveyMap = lazy(() => import('./SurveyMap'));
 
 export const Pair: React.FC<{ label: string; optional?: boolean; children?: React.ReactNode; aside?: React.ReactNode }> = ({ label, optional, children, aside }) => (
   <div>
-    <p className="text-sm"><span className="muted">{label}</span>{optional && <span className="muted"> (optional)</span>} {aside}</p>
+    <p className="text-sm"><span className="muted">{label}</span>{optional && <span className="muted opacity-70"> (optional)</span>} {aside}</p>
     <div className="mt-0.5 whitespace-pre-line break-words">{children || 'Not provided'}</div>
   </div>
 );

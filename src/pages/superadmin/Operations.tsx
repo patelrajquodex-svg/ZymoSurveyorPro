@@ -55,7 +55,7 @@ export const SurveysPage: React.FC = () => {
 
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <PageHead title="Surveys" text="Review survey records, duplicate checks, work type, region, shop details, and recorded locations." aside={<span className="muted font-medium">{rows.length} surveys</span>} />
+      <PageHead eyebrow="Survey operations" title="Surveys" text="Review survey records, duplicate checks, work type, region, shop details, and recorded locations." aside={<span className="muted font-medium">{rows.length} surveys</span>} />
       <div className="panel">
         <div className="mb-3 flex flex-wrap gap-2">{['All', ...SURVEY_STATUSES].map((s) => <button key={s} type="button" aria-pressed={status === s} className={`btn btn-sm btn-outline ${status === s ? 'on' : ''}`} onClick={() => pick(s)}>{s}</button>)}</div>
         <div className="flex flex-wrap items-center gap-2">
@@ -80,7 +80,7 @@ export const SurveysPage: React.FC = () => {
           </div>
         ) : loading ? <Empty icon="arrow-repeat" title="Loading surveys" text="Fetching survey records." /> : (
           <>
-            <DataTable columns={columns.shown} rows={pager.rows} empty={<Empty figure="loupe" title="No surveys found" text="Try clearing the search, date or duplicate filters" />} actions={(r) => <button type="button" className="btn btn-primary btn-icon" aria-label={`Open ${r.id}`} onClick={() => navigate(`/batches/${r.batchId}`)}><Icon name="search" /></button>} />
+            <DataTable columns={columns.shown} rows={pager.rows} empty={<Empty title="No surveys found" text="Try clearing search, date, or duplicate filters." />} actions={(r) => <button type="button" className="btn btn-primary btn-icon" aria-label={`Open ${r.id}`} onClick={() => navigate(`/batches/${r.batchId}`)}><Icon name="search" /></button>} />
             <Pager pager={pager} />
           </>
         )}

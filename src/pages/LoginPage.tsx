@@ -2,10 +2,8 @@ import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { findSuperAdmin } from '../auth/superAdmins';
 import { AuthenticatorStep } from '../components/AuthenticatorStep';
-import { Figure } from '../components/Figure';
-import { IsoRoad } from '../components/IsoRoad';
-import type { Stop } from '../components/IsoRoad';
 import { Logo } from '../components/Logo';
+import { RoadScene } from '../components/Road';
 import { Icon } from '../components/ui';
 import { useApp } from '../store/AppContext';
 
@@ -39,9 +37,6 @@ const LoginFields: React.FC<{ c: Credentials; error: string; button: string }> =
   );
 };
 
-/** The orange stone stands at the role that is signing in. */
-const stopsFor = (role: 'validator' | 'admin'): Stop[] => ['Surveyor', 'Validator', 'Admin', 'Super Admin', 'Reward'].map((label, i) => { const at = role === 'admin' ? 2 : 1; return { label, state: i < at ? 'done' : i === at ? 'now' : 'next' }; });
-
 /** Validators and Admins sign in here. */
 export const LoginPage: React.FC = () => {
   const { db, user, signIn, failSignIn } = useApp();
@@ -66,15 +61,14 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="staff-login">
-      <aside className="staff-scene" aria-label="About this portal">
-        <p className="staff-line">Every shop checked before a point is paid</p>
-        <IsoRoad stops={stopsFor(role)} label="A survey's road from the surveyor, through the validator and the admin, to the reward" />
-      </aside>
-      <main className="staff-side">
+      <main className="staff-card">
+        <div className="staff-photo">
+          <img src="/brand/login-photo.jpg" alt="A Zymo reviewer talking with a tradesman at her desk" />
+        </div>
         <div className="staff-form">
-          <Logo tagline intro className="w-[230px]" />
-          <h1 className="login-title mt-10">Staff login</h1>
-          <p className="muted mb-7 mt-2">For validators and admins</p>
+          <Logo tagline intro className="w-[250px]" />
+          <h1 className="login-title mt-9">Staff login</h1>
+          <p className="muted mb-7 mt-2">Check survey batches before points are paid</p>
           <form onSubmit={submit} className="space-y-4">
             <div className="login-roles" role="group" aria-label="Role">
               {(['validator', 'admin'] as const).map((r) => (
@@ -85,6 +79,7 @@ export const LoginPage: React.FC = () => {
           </form>
         </div>
       </main>
+      <div className="staff-road" aria-hidden="true" />
     </div>
   );
 };
@@ -113,12 +108,12 @@ export const SuperLoginPage: React.FC = () => {
   };
 
   return (
-    <main className="super-login ink">
-      <div className="super-scene"><Figure name="vault" className="w-[min(78%,620px)]" label="A vault door. Its dial turns with the pointer" /></div>
+    <main className="super-login">
+      <div className="super-scene"><RoadScene /></div>
       <div className="super-form">
-        <Logo tagline intro className="w-[230px]" />
+        <Logo tagline intro className="w-[250px]" />
         <h1 className="login-title mt-10">The last check before points are paid</h1>
-        <p className="muted mt-3">Super Admin login, protected by Google Authenticator</p>
+        <p className="super-sub">Super Admin login, protected by Google Authenticator</p>
         {needsCode && account ? (
           <div className="card mt-8 p-5"><AuthenticatorStep email={account.email} onVerified={verified} onBack={() => setNeedsCode(false)} /></div>
         ) : (

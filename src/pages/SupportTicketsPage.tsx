@@ -205,7 +205,7 @@ export const SupportTicketsPage: React.FC = () => {
 
   return (
     <div className="page !px-4 sm:!px-9">
-      <PageHead title="Support Tickets" text="Review support requests from the app and admin panel, update status, and add replies." aside={<span className="muted font-medium">{rows.length} tickets</span>} />
+      <PageHead eyebrow="Operations" title="Support Tickets" text="Review support requests from the app and admin panel, update status, and add replies." aside={<span className="muted font-medium">{rows.length} tickets</span>} />
       <div data-tabs="" className="mb-3 flex flex-wrap gap-2">{scopes.map(([k, label]) => <button key={k} type="button" aria-pressed={scope === k} className={`btn btn-outline ${scope === k ? 'on' : ''}`} onClick={() => { setParams({ scope: k }); setSelected(''); refresh(); }}>{label}</button>)}</div>
       <form className="panel mb-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr_auto]" onSubmit={(e) => { e.preventDefault(); setApplied(draft); pager.setPage(1); }}>
         <Field label="Search"><input className="field" placeholder="Search ticket ID, email, name or subject" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} /></Field>
@@ -226,7 +226,7 @@ export const SupportTicketsPage: React.FC = () => {
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,2.8fr)]">
         <div className="panel space-y-2 !p-3">
           {loading ? <Empty icon="arrow-repeat" title="Loading tickets" text="Fetching support inbox." /> : pager.rows.length === 0 ? <Empty title="No support tickets" text={scope === 'deleted' ? 'No deleted tickets match these filters.' : 'No tickets match these filters.'} /> : pager.rows.map((t) => (
-            <button key={t.id} type="button" className={`row-card ${t === current ? 'on' : ''}`} onClick={() => setSelected(t.id)}>
+            <button key={t.id} type="button" className={`row-card !border-l ${t === current ? 'on !bg-[var(--tint-strong)]' : ''}`} onClick={() => setSelected(t.id)}>
               <span className="flex justify-between gap-2"><strong className="font-semibold">{t.subject}</strong><span className={ticketBadge(t.status)}>{t.status}</span></span>
               <span className="muted block break-words text-sm">{t.id} - {t.userName} {t.staff && <span className="badge b-blue">Raised by internal staff · {t.staff}</span>} <span className="badge b-grey">Raised from {t.source}</span></span>
               <span className="mt-1 block truncate text-sm">{t.text}</span>
