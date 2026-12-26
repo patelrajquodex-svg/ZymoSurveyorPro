@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { DataTable, MiniPager, usePager } from '../components/table';
 import { Field, Icon, Modal } from '../components/ui';
 import { conversionFor, dmy, findPerson, newId, nowIso, wallet } from '../data/model';
+import { isUpi } from '../data/upi';
 import { useApp, useUser } from '../store/AppContext';
 import { ring } from './BatchDetailsPage';
 
@@ -40,12 +41,12 @@ export const RedeemPointsPage: React.FC = () => {
   const [upi, setUpi] = useState('');
   const rows = db.payments.filter((p) => p.userId === user.id);
   const value = (n: number) => Number(((n / rate.points) * rate.rupees).toFixed(2));
-  const valid = Number.isInteger(amount) && amount >= min && amount <= points && /^[\w.-]{2,}@[a-z][\w.-]+$/i.test(upi.trim());
+  const valid = Number.isInteger(amount) && amount >= min && amount <= points && isUpi(upi);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid) return;
     act((d) => {
-      d.payments.unshift({ id: newId('TR', 14), userId: user.id, points: amount, amount: value(amount), conversion: `${rate.points} points = Rs ${rate.rupees}`, upi: upi.trim(), status: 'REQUESTED', createdAt: nowIso(), proof: '', note: '' });
+      d.payments.unshift({ id: newId('TR', 14), userId: user.id, points: amount, amount: value(amount), conversion: `${rate.points} points = Rs ${rate.rupees}`, upi: upi.trim(), status: 'REQUESTED', createdAt: nowIso(), utr: '', proof: '', note: '' });
       ring(d, 'super_admin', 'New redeem request', `${user.name}: ${amount} points`);
     }, { module: 'payment', action: 'Redeem request', details: `${amount} points` });
     toast('Redeem request sent to Super Admin.');

@@ -253,6 +253,8 @@ export interface Payment {
   upi: string;
   status: 'REQUESTED' | 'PAID' | 'FAILED';
   createdAt: string;
+  /** 12-digit bank reference of the UPI payment. */
+  utr: string;
   proof: string;
   note: string;
 }

@@ -323,7 +323,7 @@ export const createSeed = (): Database => structuredClone({
     media('profiles', 'SD-LNE6ZR7IT', 'avatar.jpg', 74.8, 'Profile pictures', 'rahul', '2026-10-16T01:02:00'),
     media('root', '', 'sample.jpg', 121.4, 'Other', '', '2026-10-15T23:30:00'),
   ],
-  payments: [{ id: 'TR-7AC5ABNEE3TDUHD', userId: 'SD-LNE6ZR7IT', points: 2, amount: 0.2, conversion: '100 points = Rs 10', upi: 'testok@icici', status: 'PAID', createdAt: '2026-11-01T22:19:11', proof: IMG.proof, note: '' }],
+  payments: [{ id: 'TR-7AC5ABNEE3TDUHD', userId: 'SD-LNE6ZR7IT', points: 2, amount: 0.2, conversion: '100 points = Rs 10', upi: 'testok@icici', status: 'PAID', createdAt: '2026-11-01T22:19:11', utr: '', proof: IMG.proof, note: '' }],
   credits: ['SD-LNE6ZR7IT', 'VD-00002', 'AD-00003'].map((userId, i) => ({ id: `CR-${i + 1}`, userId, batchId: 'BT-R3ZAFQA3I5WNGDJ', points: 2, at: '2026-10-25T01:35:00' })),
   rewards: {
     surveysPerBatch: 10, normalPoints: 1, shopPoints: 1, reverifyPercent: 30, adminPoints: 2, validatorPoints: 2, minSurveyor: 1, minAdmin: 100, minValidator: 100,
@@ -366,7 +366,8 @@ export const createSeed = (): Database => structuredClone({
 } satisfies Database);
 
 /** Brings records saved in this browser by an earlier version up to date. */
-export function upgrade(db: Database): Database {
+export function upgrade(saved: Database): Database {
+  const db = saved.payments.every((p) => p.utr !== undefined) ? saved : { ...saved, payments: saved.payments.map((p) => ({ ...p, utr: p.utr ?? '' })) };
   if (db.shopChecks) return db;
   const seed = createSeed();
   return {

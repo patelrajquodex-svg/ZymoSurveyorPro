@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { ColumnsMenu, DataTable, DateFilter, ExportMenu, Pager, useColumns, useDateFilter, usePager } from '../../components/table';
 import type { Column } from '../../components/table';
 import { Field, FileField, Icon, Modal, Select } from '../../components/ui';
+import { QrCode } from '../../components/QrCode';
 import { HoldButton, SaveLabel } from '../../components/Touch';
 import { cue } from '../../feel';
 import { dmy, findPerson, fullName, newId, nowIso, us, reverifyPoints } from '../../data/model';
+import { UTR, upiLink, upiProblem, utrUsedBy } from '../../data/upi';
 import type { Payment, PersonRole, RewardSettings } from '../../data/types';
 import { useApp } from '../../store/AppContext';
 import { ring } from '../BatchDetailsPage';
@@ -18,33 +20,61 @@ const COLUMNS: Column<Row>[] = [
   { key: 'points', label: 'Reward Points', text: (r) => r.points },
   { key: 'amount', label: 'Amount To Pay', text: (r) => `Rs ${r.amount}` },
   { key: 'stage', label: 'Stage', text: (r) => r.status, cell: (r) => <span className={`badge ${r.status === 'PAID' ? 'b-soft' : r.status === 'FAILED' ? 'b-soft-red' : 'b-soft-amber'}`}>{r.status}</span> },
+  { key: 'utr', label: 'UTR', text: (r) => r.utr || '-', hidden: true },
   { key: 'on', label: 'Requested On', text: (r) => dmy(r.createdAt) },
 ];
 
 const PaymentModal: React.FC<{ row: Row; onClose: () => void }> = ({ row, onClose }) => {
-  const { act, toast } = useApp();
+  const { db, act, toast } = useApp();
+  const [utr, setUtr] = useState('');
   const [proof, setProof] = useState('');
   const [note, setNote] = useState('');
   const [full, setFull] = useState(false);
   const pending = row.status === 'REQUESTED';
+  const problem = pending ? upiProblem(row, findPerson(db, row.userId)) : '';
+  const used = UTR.test(utr) ? utrUsedBy(db, utr, row.id) : undefined;
+  const utrError = used ? `Already used for ${used.id}. Each payment has its own UTR.` : utr && !UTR.test(utr) ? 'A UTR has 12 digits.' : '';
+  const ready = !problem && UTR.test(utr) && !used && !!proof;
+  const approve = () => {
+    act((d) => { const x = findPerson(d, row.userId); if (x) Object.assign(x, { upi: row.upi, upiStatus: 'APPROVED', updatedAt: nowIso() }); }, { module: 'users', action: 'UPI approved', details: `${row.userId}: ${row.upi}` });
+    toast('UPI ID approved.');
+  };
+  const copy = () => navigator.clipboard.writeText(row.upi).then(() => toast('UPI ID copied.'), () => toast('Could not copy. Select the UPI ID and copy it.', 'error'));
   const finish = (status: 'PAID' | 'FAILED') => {
+    if (status === 'PAID' && !ready) return;
     act((d) => {
       const p = d.payments.find((x) => x.id === row.id);
-      if (!p) return;
-      Object.assign(p, { status, proof, note: note.trim() });
+      if (p?.status !== 'REQUESTED') return;
+      Object.assign(p, { status, proof, utr: status === 'PAID' ? utr : '', note: note.trim() });
       if (proof) d.media.unshift({ id: newId('MD', 10), name: 'transaction-1.webp', folder: 'transaction_details', path: `transaction_details/${row.id}/transaction-1.webp`, kb: Number(((proof.length * 0.75) / 1024).toFixed(1)), source: 'Payment proofs', usedBy: 'Redeem request', updatedAt: nowIso(), preview: proof });
       ring(d, row.userId, status === 'PAID' ? 'Redeem request paid' : 'Redeem request failed', `${row.points} points / Rs ${row.amount}`);
-    }, { module: 'payment', action: status === 'PAID' ? 'Mark paid' : 'Mark failed', details: row.id });
+    }, { module: 'payment', action: status === 'PAID' ? 'Mark paid' : 'Mark failed', details: status === 'PAID' ? `${row.id}, UTR ${utr}` : row.id });
     if (status === 'PAID') cue('paid');
     toast(status === 'PAID' ? 'Request marked as paid.' : 'Request marked as failed. The points were returned.');
     onClose();
   };
   const pair = (k: string, v: React.ReactNode) => <p className="break-words"><strong className="font-medium">{k}:</strong> {v}</p>;
   return (
-    <Modal wide title="Transaction Details" onClose={onClose} footer={<>{pending && <><button type="button" className="btn btn-outline-danger" disabled={!note.trim()} onClick={() => finish('FAILED')}>Mark as failed</button><HoldButton label="Mark as paid" disabled={!proof} onDone={() => finish('PAID')} /></>}<button type="button" className="btn btn-secondary" onClick={onClose}>Close</button></>}>
-      <div className="grid gap-x-6 gap-y-3 rounded p-4 sm:grid-cols-2" style={{ background: 'var(--chip)' }}>{pair('Request ID', row.id)}{pair('Reward Points', row.points)}{pair('Zymo ID', row.userId)}{pair(pending ? 'Amount To Pay' : 'Amount Paid', `Rs ${row.status === 'FAILED' ? 0 : row.amount}`)}{pair('Current UPI ID', row.upi)}{pair('Conversion', row.conversion)}{pair('Status', <span className={payBadge(row.status)}>{row.status}</span>)}{pair('Created', us(row.createdAt))}{row.note && pair('Note', row.note)}</div>
+    <Modal wide title="Transaction Details" onClose={onClose} footer={<>{pending && <><button type="button" className="btn btn-outline-danger" disabled={!note.trim()} onClick={() => finish('FAILED')}>Mark as failed</button><HoldButton label="Mark as paid" disabled={!ready} onDone={() => finish('PAID')} /></>}<button type="button" className="btn btn-secondary" onClick={onClose}>Close</button></>}>
+      <div className="grid gap-x-6 gap-y-3 rounded p-4 sm:grid-cols-2" style={{ background: 'var(--chip)' }}>{pair('Request ID', row.id)}{pair('Reward Points', row.points)}{pair('Zymo ID', row.userId)}{pair(pending ? 'Amount To Pay' : 'Amount Paid', `Rs ${row.status === 'FAILED' ? 0 : row.amount}`)}{pair('Current UPI ID', row.upi)}{pair('Conversion', row.conversion)}{pair('Status', <span className={payBadge(row.status)}>{row.status}</span>)}{pair('Created', us(row.createdAt))}{row.utr && pair('UTR', row.utr)}{row.note && pair('Note', row.note)}</div>
       {pending ? (
-        <div className="mt-4 space-y-3"><p className="muted">Pay the user through your UPI app first, then record the result here. This portal does not send money.</p><Field label="Transaction Proof"><FileField onData={setProof} /></Field><Field label="Note (required if failed)"><input className="field" value={note} onChange={(e) => setNote(e.target.value)} /></Field></div>
+        <div className="mt-4 space-y-3">
+          {problem ? (
+            <div className="note-warn space-y-2"><p>{problem}</p>{problem.startsWith('This is not a valid') || <button type="button" className="btn btn-sm btn-primary" onClick={approve}>Approve {row.upi}</button>}</div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-4">
+              <QrCode value={upiLink(row, row.name)} label={`UPI QR code to pay ${row.name} Rs ${row.amount}`} />
+              <div className="min-w-[14rem] flex-1 space-y-2">
+                <p className="text-lg font-medium">Pay {row.name} Rs {row.amount.toFixed(2)}</p>
+                <p>Scan with your UPI app. Check that the bank name it shows is this person, then enter your PIN in the app.</p>
+                {row.amount < 1 && <p className="note-warn">Most UPI apps do not send less than Rs 1</p>}
+                <button type="button" className="btn btn-sm btn-outline" onClick={copy}>Copy UPI ID</button>
+              </div>
+            </div>
+          )}
+          <p className="muted">This portal does not send money. After you pay, record it here.</p>
+          <div><Field label="UTR (12-digit bank reference)"><input className="field" inputMode="numeric" autoComplete="off" aria-invalid={!!utrError} aria-describedby="utr-error" value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ''))} /></Field><p id="utr-error" role="status" className="mt-1 text-sm" style={{ color: 'var(--danger)' }}>{utrError}</p></div>
+          <Field label="Transaction Proof"><FileField onData={setProof} /></Field><Field label="Note (required if failed)"><input className="field" value={note} onChange={(e) => setNote(e.target.value)} /></Field></div>
       ) : row.proof && (
         <div className="mt-4"><h3 className="mb-2 text-lg font-medium">Transaction Proof</h3><div className="card inline-block p-4 text-center"><img src={row.proof} alt="Transaction proof" className="mx-auto max-h-56" /><button type="button" className="btn btn-sm btn-outline mt-2" onClick={() => setFull(true)}>View Full Size</button></div></div>
       )}
@@ -61,7 +91,7 @@ export const PaymentsPage: React.FC = () => {
   const dates = useDateFilter();
   const columns = useColumns(COLUMNS);
   const all: Row[] = db.payments.map((p) => ({ ...p, name: fullName(findPerson(db, p.userId)) }));
-  const rows = all.filter((r) => (!status || r.status === status) && dates.test(r.createdAt) && `${r.name} ${r.id} ${r.userId} ${r.upi}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const rows = all.filter((r) => (!status || r.status === status) && dates.test(r.createdAt) && `${r.name} ${r.id} ${r.userId} ${r.upi} ${r.utr}`.toLowerCase().includes(query.trim().toLowerCase()));
   const pager = usePager(rows);
   const current = all.find((r) => r.id === open);
   return (
