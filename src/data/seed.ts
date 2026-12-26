@@ -78,11 +78,15 @@ const people: Person[] = [
   person('SD-XUB3FPO5F', 'Surveyor', 'Ramesh', 'Verma', 'ramesh@example.com', '', '2026-10-27T12:00:00'),
 ];
 
+/** The sample batch of ten shops for the shop list check. */
+export const LIST_BATCH = 'BT-SHOPLIST10SAMPLE';
+
 const batch = (id: string, surveyorId: string, createdAt: string, validatorId = '', adminId = '', stage: Batch['stage'] = 'SUBMITTED FOR APPROVAL'): Batch => ({
   id, surveyorId, createdAt, validatorId, adminId, stage, state: 'live',
 });
 
 const batches: Batch[] = [
+  batch(LIST_BATCH, 'SD-BHVTUHUHP', '2026-11-03T18:45:00', 'VD-00003'),
   batch('BT-4SY4LNT8AZAM5CN', 'SD-LNE6ZR7IT', '2026-11-02T20:30:00', '', '', 'PENDING'),
   batch('BT-7TXMAFIS73KGSD6', 'SD-LNE6ZR7IT', '2026-11-02T07:40:00', 'VD-00001'),
   batch('BT-H9QSEH20QXRL5AM', 'SD-LNE6ZR7IT', '2026-11-02T19:10:00', 'VD-00002'),
@@ -158,6 +162,27 @@ const surveys: Survey[] = [
     shop: { name: 'Bikaner Sweets', ownerFirst: 'Chagan', ownerLast: 'Laal', email: '', contact: '9000000001', address: 'Deonar colony', landmark: 'Behind Bus Stop', city: 'Mumbai', state: 'Maharashtra', pin: '400043' },
   }),
 ];
+
+// Ten invented shops. The first six are on the sample shop list in some way, the last four are not.
+const listed = (n: number, name: string, type: string, address: string, pin: string, contact: string, lat: number, lng: number, website = ''): Survey => {
+  const [first, last] = ['Asha More', 'Imran Khan', 'Neha Rao', 'Vijay Patil', 'Farhan Ali', 'Kiran Joshi', 'Rekha Nair', 'Manoj Das', 'Sunil Gupta', 'Pooja Shah'][n - 1].split(' ');
+  return survey(`SV-SHOPLIST${String(n).padStart(2, '0')}SMP`, LIST_BATCH, first, last, [type], {
+    type: 'shop', lat, lng, photo: IMG.shop,
+    shop: { name, ownerFirst: first, ownerLast: last, email: '', contact, address, landmark: 'Near the sample signal', city: 'Vasai-Virar', state: 'Maharashtra', pin, website },
+  });
+};
+surveys.push(
+  listed(1, 'Sample Suraj Hardware', 'Hardware', 'Shop No 4, Sample Plaza, Test Road, Vasai West', '401202', '9000000101', 19.36613, 72.81564),
+  listed(2, 'Neelkamal Electricals', 'Electrical', 'Shop 11, Demo Market, Station Road, Vasai West', '401202', '9000000222', 19.36726, 72.81703),
+  listed(3, 'Om Colour House', 'Paint', 'Link Road, Vasai East', '401208', '9000000103', 19.39215, 72.84011),
+  listed(4, 'Riddhi Decorative Lighting', 'Lighting', 'Shop 9, Another Arcade, Ambadi Road, Vasai West', '401202', '9000000204', 19.37121, 72.82188, 'https://riddhi-lights.example.com/vasai'),
+  listed(5, 'City Timber Mart', 'Plywood', 'Plot 18, Specimen Compound, Waliv Road, Vasai East', '401208', '9000000205', 19.40172, 72.85042),
+  listed(6, 'Bright Star Traders', 'Hardware', 'Behind the bus depot, Vasai East', '401208', '9000000206', 19.39788, 72.84561),
+  listed(7, 'Sample Morya Tools', 'Tools', 'Shop 3, Practice Building, Nallasopara East', '401209', '9000000207', 19.4175, 72.8199),
+  listed(8, 'Sample Ganga Sanitary', 'Plumbing', 'Shop 21, Exercise Complex, Virar West', '401303', '9000000208', 19.4559, 72.8112),
+  listed(9, 'Sample Vaibhav Cables', 'Electrical', 'Gala 5, Rehearsal Estate, Naigaon East', '401208', '9000000209', 19.3512, 72.8563),
+  listed(10, 'Sample Ekta Tiles', 'Tiles', 'Shop 14, Draft Avenue, Virar East', '401305', '9000000210', 19.4551, 72.8203),
+);
 
 const SA = 'iamsuperadmin@zymo.com';
 const RAHUL = { userId: 'SD-LNE6ZR7IT', userName: 'rahul', email: 'rahul@example.com' };
@@ -301,9 +326,11 @@ export const createSeed = (): Database => structuredClone({
   payments: [{ id: 'TR-7AC5ABNEE3TDUHD', userId: 'SD-LNE6ZR7IT', points: 2, amount: 0.2, conversion: '100 points = Rs 10', upi: 'testok@icici', status: 'PAID', createdAt: '2026-11-01T22:19:11', proof: IMG.proof, note: '' }],
   credits: ['SD-LNE6ZR7IT', 'VD-00002', 'AD-00003'].map((userId, i) => ({ id: `CR-${i + 1}`, userId, batchId: 'BT-R3ZAFQA3I5WNGDJ', points: 2, at: '2026-10-25T01:35:00' })),
   rewards: {
-    surveysPerBatch: 3, normalPoints: 1, shopPoints: 1, adminPoints: 2, validatorPoints: 2, minSurveyor: 1, minAdmin: 100, minValidator: 100,
+    surveysPerBatch: 10, normalPoints: 1, shopPoints: 1, reverifyPercent: 30, adminPoints: 2, validatorPoints: 2, minSurveyor: 1, minAdmin: 100, minValidator: 100,
     conversion: { Surveyor: { points: 100, rupees: 10 }, Admin: { points: 100, rupees: 10 }, Validator: { points: 100, rupees: 10 } },
   },
+  shopChecks: {},
+  shopAreas: {},
   workTypes: options('WT', ['AC and Refrigeration Technician', 'Aluminium and Glass Installer', 'Carpenter', 'Electrician', 'Mason (Kadia)', 'Metal Fabricator', 'POP and False Ceiling Installer', 'Painter', 'Plumber', 'Tile and Marble Installer', 'Waterproofing Worker', 'Welder']),
   shopTypes: options('SH', ['Hardware', 'Plumbing and Sanitary']),
   regions: options('RG', ['Aarey Colony (Mumbai)', 'Adai (Panvel)', 'Agripada (Mumbai)', 'Agroli (Navi Mumbai)', 'Airoli (Navi Mumbai)', 'Airoli MIDC (Navi Mumbai)', 'Akurli (Panvel)', 'Amboli (Mumbai)', 'Andheri East (Mumbai)', 'Andheri MIDC (Mumbai)', 'Andheri West (Mumbai)', 'Antop Hill (Mumbai)', 'Anushakti Nagar (Mumbai)', 'Goregaon East (Mumbai)']),
@@ -337,3 +364,17 @@ export const createSeed = (): Database => structuredClone({
     ],
   },
 } satisfies Database);
+
+/** Brings records saved in this browser by an earlier version up to date. */
+export function upgrade(db: Database): Database {
+  if (db.shopChecks) return db;
+  const seed = createSeed();
+  return {
+    ...db,
+    shopChecks: {},
+    shopAreas: {},
+    rewards: { ...db.rewards, reverifyPercent: seed.rewards.reverifyPercent, surveysPerBatch: seed.rewards.surveysPerBatch },
+    batches: [...seed.batches.filter((b) => b.id === LIST_BATCH), ...db.batches],
+    surveys: [...db.surveys, ...seed.surveys.filter((x) => x.batchId === LIST_BATCH)],
+  };
+}

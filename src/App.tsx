@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { PortalLayout } from './components/PortalLayout';
@@ -19,6 +19,8 @@ import { PeoplePage, PermissionsPage, PersonPage, RestrictedAccessPage } from '.
 import { AdvancedFiltersPage, AuditLogsPage, HealthPage, LoginHistoryPage, MaintenancePage, RegionsPage, ReportsPage, SuggestionsPage, WorkTypesPage } from './pages/superadmin/System';
 import { AppProvider, lastDoor, useApp } from './store/AppContext';
 import type { UserRole } from './data/types';
+
+const ShopListPage = lazy(() => import('./pages/ShopListPage'));
 
 const Allow: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> = ({ roles, children }) => {
   const { user } = useApp();
@@ -82,6 +84,7 @@ export function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/batches" element={<BatchesPage />} />
               <Route path="/batches/:batchId" element={<BatchDetailsPage />} />
+              <Route path="/shops" element={<Allow roles={['validator', 'super_admin']}><Suspense fallback={<div className="page"><p className="muted">Loading the shop list</p></div>}><ShopListPage /></Suspense></Allow>} />
               <Route path="/support/tickets" element={<SupportTicketsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/reward-history" element={<Allow roles={['validator', 'admin']}><RewardHistoryPage /></Allow>} />

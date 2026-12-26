@@ -5,7 +5,7 @@ import { Backlog, LineChart, StatusShare, StackedBars } from '../../components/c
 import { Bar, Metric, RefreshButton, TicketTotals, useRefresh } from '../../components/dashboard';
 import { RoadRail, SurveyRoad } from '../../components/Road';
 import { Icon, Modal } from '../../components/ui';
-import { batchInfo, findPerson, fullName, nowIso, surveyStatus, SURVEY_STATUSES, toIso, us } from '../../data/model';
+import { batchInfo, findPerson, fullName, nowIso, surveyStatus, SURVEY_STATUSES, toIso, us, points2 } from '../../data/model';
 import { REFERENCE_NOW } from '../../data/seed';
 import { SERVICES } from './serviceStatus';
 import { useApp } from '../../store/AppContext';
@@ -63,7 +63,7 @@ export const SuperAdminDashboard: React.FC = () => {
     'New surveyors (financial year)': [db.people.filter((p) => p.role === 'Surveyor' && p.createdAt >= `${year}-04-01`).length, `since April ${year}`, '/users/surveyors'],
     'Success rate': [`${surveys.length ? Math.round((count('Verified') / surveys.length) * 100) : 0}%`, 'verified of all recorded'],
     'Cash rewards': [`₹${cash < 1 ? Math.round(cash) : cash.toFixed(2)}`, 'paid out', '/payment/request'],
-    'Point rewards': [db.credits.reduce((t, c) => t + c.points, 0), 'points credited'],
+    'Point rewards': [points2(db.credits.reduce((t, c) => t + c.points, 0)), 'points credited'],
   };
 
   const days = Array.from({ length: period }, (_, i) => {

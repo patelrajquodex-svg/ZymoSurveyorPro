@@ -21,6 +21,7 @@
   --on-primary: #14150f;
   --edge: #3f6b00;
   --signal: #ffa01c;
+  --signal-text: #a85b00;
   --accent: #3f6b00;
   --danger: #c5303c;
   --field: #ffffff;
@@ -49,6 +50,7 @@
   --muted: #a6a99f;
   --line: rgb(241 242 236 / 11%);
   --line-strong: rgb(241 242 236 / 27%);
+  --signal-text: var(--signal);
   --primary-dark: #abff2e;
   --edge: transparent;
   --accent: #a4f52b;
@@ -359,3 +361,13 @@ strong { font-weight: 600; }
 /* The Z is drawn along its own slant, top stroke first. */
 @keyframes logo-z { from { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); transform: translateX(-60px); } to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; } }
 @keyframes logo-letter { from { opacity: 0; transform: translateY(36px); } }
+
+/* Shop list check */
+@layer components {
+  .match { @apply max-w-[22rem] rounded-lg px-3 py-2 text-left; border: 1px solid var(--line-strong); }
+  .match:hover { border-color: var(--text); }
+  .match.on { background: var(--tint-strong); border-color: var(--accent); }
+  .compare td { @apply align-top; height: auto; }
+  .compare tr.same td { background: var(--tint-strong); }
+  .compare tr:last-child td { border-bottom: 0; }
+}

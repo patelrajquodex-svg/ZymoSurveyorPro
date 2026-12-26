@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { SUPER_ADMINS } from '../auth/superAdmins';
 import { newId, nowIso } from '../data/model';
 import { cue } from '../feel';
-import { createSeed } from '../data/seed';
+import { createSeed, upgrade } from '../data/seed';
 import type { Database, UserRole } from '../data/types';
 
 export interface Session {
@@ -82,7 +82,7 @@ function write(store: Storage, key: string, value: unknown): boolean {
 const ROLE_LABEL = { validator: 'Validator', admin: 'Admin', super_admin: 'Super Admin' } as const;
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [db, setDb] = useState<Database>(() => read<Database>(localStorage, DB_KEY) ?? createSeed());
+  const [db, setDb] = useState<Database>(() => { const saved = read<Database>(localStorage, DB_KEY); return saved ? upgrade(saved) : createSeed(); });
   const [session, setSession] = useState<Session | null>(() => read<Session>(sessionStorage, SESSION_KEY) ?? read<Session>(localStorage, SESSION_KEY));
   const [theme, setTheme] = useState<'light' | 'dark'>(() => (read<string>(localStorage, THEME_KEY) === 'dark' ? 'dark' : 'light'));
   const [avatars, setAvatars] = useState<Record<string, string>>(() => read<Record<string, string>>(localStorage, AVATAR_KEY) ?? {});

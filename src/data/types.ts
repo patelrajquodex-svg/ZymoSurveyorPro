@@ -48,6 +48,29 @@ export interface ShopDetails {
   city: string;
   state: string;
   pin: string;
+  website?: string;
+}
+
+/** What the validator decided about a surveyed shop and the scraped shop list. */
+export interface ListingDecision {
+  /** The listed shop this survey reverifies, or empty when it is a new shop. */
+  shopId: string;
+  name: string;
+  signals: string[];
+  by: string;
+  at: string;
+}
+
+/** A validator's work on one shop of the scraped list. */
+export interface ShopCheck {
+  status: 'open' | 'exists' | 'visit' | 'gone';
+  reason: string;
+  /** Doubtful details the validator confirmed as they are. */
+  confirmed: string[];
+  fixes: { name?: string; type?: string; address?: string; pin?: string; phone?: string; website?: string };
+  by: string;
+  at: string;
+  surveyId?: string;
 }
 
 export interface Survey {
@@ -76,6 +99,7 @@ export interface Survey {
   priority: boolean;
   classification: string[];
   shop?: ShopDetails;
+  listing?: ListingDecision;
   photo?: string;
   removed?: boolean;
 }
@@ -243,6 +267,8 @@ export interface RewardSettings {
   surveysPerBatch: number;
   normalPoints: number;
   shopPoints: number;
+  /** Share of the shop survey points paid when the shop was already on the list. */
+  reverifyPercent: number;
   adminPoints: number;
   validatorPoints: number;
   minSurveyor: number;
@@ -314,6 +340,10 @@ export interface Database {
   payments: Payment[];
   credits: Credit[];
   rewards: RewardSettings;
+  /** By listed shop. The list itself is loaded from a file, not kept here. */
+  shopChecks: Record<string, ShopCheck>;
+  /** Areas the Super Admin gave to a validator by hand. */
+  shopAreas: Record<string, string>;
   workTypes: Option[];
   shopTypes: Option[];
   regions: Option[];

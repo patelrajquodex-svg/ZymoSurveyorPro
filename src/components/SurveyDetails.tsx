@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { nowIso, surveyKind, surveyTitle } from '../data/model';
 import type { DuplicateStatus, Survey } from '../data/types';
 import { useApp, useUser } from '../store/AppContext';
+import { ShopMatches } from './ShopMatches';
 import { Field, Icon, Modal, Select } from './ui';
 
 const SurveyMap = lazy(() => import('./SurveyMap'));
@@ -88,7 +89,7 @@ export const SurveyDetails: React.FC<{ survey: Survey; editable?: boolean }> = (
   return (
     <div className="space-y-4">
       <Heading>{shop ? 'Shop Survey Information' : 'Independent Survey Information'}</Heading>
-      {shop ? <div className="grid gap-4 sm:grid-cols-2"><Pair label="Submitted shop types">Not recorded (older survey)</Pair><Pair label="Submitted tags (legacy)">{s.tags.join(', ')}</Pair></div> : <Pair label="Submitted skills">{s.tags.join(', ')}</Pair>}
+      {shop ? <div className="grid gap-4 sm:grid-cols-2"><Pair label="Submitted shop types">{s.tags.length ? '' : 'Not recorded (older survey)'}</Pair><Pair label="Submitted tags (legacy)">{s.tags.join(', ')}</Pair></div> : <Pair label="Submitted skills">{s.tags.join(', ')}</Pair>}
       {s.duplicate !== 'No Issue' && (
         <div className="note-warn flex flex-wrap items-center gap-3">
           <span>Duplicate check: {s.duplicate}</span>
@@ -98,6 +99,7 @@ export const SurveyDetails: React.FC<{ survey: Survey; editable?: boolean }> = (
           )}
         </div>
       )}
+      {shop && <ShopMatches survey={s} editable={editable} />}
       <Heading>Reviewer Classification</Heading>
       <div className="grid gap-4 sm:grid-cols-2">
         <Pair label={shop ? 'Shop types' : 'Work types'} aside={editable && <button type="button" className="btn btn-sm btn-light !px-1.5" data-classify="" aria-label="Edit classification" onClick={() => setClassify(true)}><Icon name="pencil" /></button>}>{(shop ? s.shopTypes : s.workTypes).join(', ')}</Pair>
@@ -109,7 +111,7 @@ export const SurveyDetails: React.FC<{ survey: Survey; editable?: boolean }> = (
           <div className="grid gap-4 sm:grid-cols-3">
             <Pair label="Shop name">{shop.name}</Pair><Pair label="Owner first name">{shop.ownerFirst}</Pair><Pair label="Owner surname" optional>{shop.ownerLast}</Pair>
             <Pair label="Shop email" optional>{mail(shop.email)}</Pair><Pair label="Shop contact">{phone(shop.contact)}</Pair><Pair label="Shop address">{shop.address}</Pair>
-            <Pair label="Landmark">{shop.landmark}</Pair><Pair label="City">{shop.city}</Pair><Pair label="State">{shop.state}</Pair><Pair label="Pin code">{shop.pin}</Pair>
+            <Pair label="Landmark">{shop.landmark}</Pair><Pair label="City">{shop.city}</Pair><Pair label="State">{shop.state}</Pair><Pair label="Pin code">{shop.pin}</Pair><Pair label="Website" optional>{shop.website}</Pair>
           </div>
         </div>
       ) : (

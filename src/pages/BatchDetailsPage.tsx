@@ -6,9 +6,11 @@ import { Confirm, decisionBadge, Empty, Field, Icon, Info, Modal, Select } from 
 import { HoldButton, Stamp, TabLine } from '../components/Touch';
 import { cue } from '../feel';
 import { useKeys } from '../keys';
-import { batchInfo, findPerson, isClassified, isDuplicate, isRejected, isVerified, newId, nowIso, pickReviewer, surveyKind, surveyTitle } from '../data/model';
+import { batchInfo, findPerson, isClassified, isDuplicate, isRejected, isVerified, newId, nowIso, pickReviewer, points2, reverifyPoints, surveyPoints, surveyKind, surveyTitle } from '../data/model';
 import type { Shortcut } from '../keys';
-import type { Database, Survey } from '../data/types';
+import type { Database, RewardSettings, Survey } from '../data/types';
+import { useShops } from '../components/ShopMatches';
+import { NOT_CHECKED } from '../data/shops';
 import { useApp, useUser } from '../store/AppContext';
 
 export const REJECT_REASONS = ['Incomplete Information', 'Duplicate Submission', 'Incorrect Location', 'Unclear Photos', 'Other'];
@@ -54,6 +56,19 @@ const UpdateModal: React.FC<{ survey: Survey; onClose: () => void }> = ({ survey
   );
 };
 
+/** How the surveyor's points for this batch add up. */
+const CreditSum: React.FC<{ surveys: Survey[]; rewards: RewardSettings }> = ({ surveys, rewards }) => {
+  const again = surveys.filter((s) => s.type === 'shop' && s.listing?.shopId).length;
+  const shops = surveys.filter((s) => s.type === 'shop').length - again;
+  const rows: [string, number, number][] = [['New shops', shops, rewards.shopPoints], [`Reverified shops (${rewards.reverifyPercent}%)`, again, reverifyPoints(rewards)], ['Worker surveys', surveys.length - shops - again, rewards.normalPoints]];
+  return (
+    <table className="table mb-4"><tbody>
+      {rows.filter(([, n]) => n > 0).map(([label, n, each]) => <tr key={label}><td>{label}</td><td className="text-right tabular-nums">{n} x {each}</td><td className="text-right tabular-nums">{points2(n * each)}</td></tr>)}
+      <tr><td className="font-medium" colSpan={2}>Surveyor receives</td><td className="text-right font-medium tabular-nums">{points2(surveys.reduce((t, s) => t + surveyPoints(rewards, s), 0))} points</td></tr>
+    </tbody></table>
+  );
+};
+
 const ReviewKeys: React.FC<{ keys: Shortcut[] }> = ({ keys }) => { useKeys(keys); return null; };
 
 type Dialog = '' | 'reject' | 'update' | 'complete' | 'credit' | 'credited' | 'remove-batch' | 'remove-survey';
@@ -76,6 +91,8 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
   const [stamped, setStamped] = useState('');
   const close = () => setDialog('');
 
+  const shopList = useShops();
+
   const isSuper = user.role === 'super_admin';
   const isAdmin = user.role === 'admin';
   const batch = db.batches.find((b) => b.id === batchId);
@@ -94,6 +111,9 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
   const index = survey ? list.indexOf(survey) : -1;
   const canReview = mine && !!survey && isOpen(survey);
   const openCount = info.list.filter(isOpen).length;
+  // A shop that resembles a listed one needs the validator's answer first, because it decides the points.
+  const needsListing = !isAdmin && survey?.type === 'shop' && !survey.listing && (!shopList || shopList.find({ ...survey.shop!, lat: survey.lat, lng: survey.lng }).length > 0);
+  const canApprove = canReview && isClassified(survey) && !needsListing;
 
   const decide = (decision: 'Approved' | 'Rejected', reason = '', comment = '') => {
     if (!survey) return;
@@ -101,6 +121,8 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
       const s = d.surveys.find((x) => x.id === survey.id);
       if (!s) return;
       s[field] = decision;
+      if (decision === 'Approved' && s.type === 'shop' && !s.listing) s.listing = { shopId: '', name: '', signals: [], by: user.id, at: nowIso() };
+      if (decision === 'Approved' && s.listing?.shopId) d.shopChecks[s.listing.shopId] = { ...NOT_CHECKED, ...d.shopChecks[s.listing.shopId], status: 'exists', by: user.id, at: nowIso(), surveyId: s.id };
       s.reason = reason;
       if (comment) s.comment = comment;
       s.updatedAt = nowIso();
@@ -142,7 +164,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
       const r = d.rewards;
       const ok = d.surveys.filter((s) => s.batchId === b.id && !s.removed && isVerified(s));
       const add = (userId: string, points: number) => userId && points > 0 && d.credits.push({ id: newId('CR', 8), userId, batchId: b.id, points, at: nowIso() });
-      const earned = ok.reduce((t, s) => t + (s.type === 'shop' ? r.shopPoints : r.normalPoints), 0);
+      const earned = points2(ok.reduce((t, s) => t + surveyPoints(r, s), 0));
       add(b.surveyorId, earned);
       add(b.validatorId, r.validatorPoints);
       add(b.adminId, r.adminPoints);
@@ -189,7 +211,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
         { keys: 'k', label: 'Previous survey (or ←)', run: index > 0 ? () => setSelected(list[index - 1].id) : undefined },
         { keys: 'ArrowRight', label: 'Next survey', keyOnly: true, run: index >= 0 && index < list.length - 1 ? () => setSelected(list[index + 1].id) : undefined },
         { keys: 'ArrowLeft', label: 'Previous survey', keyOnly: true, run: index > 0 ? () => setSelected(list[index - 1].id) : undefined },
-        { keys: 'a', label: 'Approve this survey', keyOnly: true, run: canReview && isClassified(survey) ? () => decide('Approved') : undefined },
+        { keys: 'a', label: 'Approve this survey', keyOnly: true, run: canApprove ? () => decide('Approved') : undefined },
         { keys: 'r', label: 'Reject this survey', run: canReview ? () => setDialog('reject') : undefined },
         { keys: 'c', label: 'Classify: region and types', run: canReview ? () => document.querySelector<HTMLElement>('[data-classify]')?.click() : undefined },
         { keys: 'e', label: 'Edit survey', run: canReview ? () => setDialog('update') : undefined },
@@ -225,12 +247,13 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
                   <>
                     <button type="button" className="btn btn-sm btn-outline !py-1.5" aria-label="Edit survey" onClick={() => setDialog('update')}><Icon name="pencil" /></button>
                     <button type="button" className="btn btn-sm btn-outline-danger !py-1" aria-keyshortcuts="r" onClick={() => setDialog('reject')}>Reject <kbd aria-hidden="true">R</kbd></button>
-                    <button type="button" className="btn btn-sm btn-primary !py-1" disabled={!isClassified(survey)} aria-describedby="approve-hint" aria-keyshortcuts="a" onClick={() => decide('Approved')}>Approve <kbd aria-hidden="true">A</kbd></button>
+                    <button type="button" className="btn btn-sm btn-primary !py-1" disabled={!canApprove} aria-describedby="approve-hint" aria-keyshortcuts="a" onClick={() => decide('Approved')}>Approve <kbd aria-hidden="true">A</kbd></button>
                   </>
                 )}
               </div>
             </div>
             {canReview && !isClassified(survey) && <p id="approve-hint" className="need">Add the region and types under Reviewer Classification to approve this survey <button type="button" className="need-key" onClick={() => document.querySelector<HTMLElement>('[data-classify]')?.click()}>Classify <kbd aria-hidden="true">C</kbd></button></p>}
+            {canReview && isClassified(survey) && needsListing && <p id="approve-hint" className="need">{shopList ? <>Say whether this is a listed shop to approve this survey <button type="button" className="need-key" onClick={() => document.querySelector('[data-shop-check]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>Compare</button></> : 'Comparing with the shop list'}</p>}
             <div className="relative min-h-0 flex-1 overflow-y-auto p-5" key={survey.id}>
               {isRejected(survey) ? <Stamp decision="Rejected" by={`by ${survey.admin === 'Rejected' ? 'Admin' : 'Validator'}`} fresh={stamped === survey.id} /> : survey.validator === 'Approved' && <Stamp decision="Approved" by={`by ${survey.admin === 'Approved' ? 'Admin' : 'Validator'}`} fresh={stamped === survey.id} />}
               <div className="mb-3 flex gap-1.5"><span className={decisionBadge(survey.validator)}>Validator: {survey.validator}</span><span className={decisionBadge(survey.admin)}>Admin: {survey.admin}</span></div>
@@ -242,7 +265,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
       {dialog === 'reject' && survey && <RejectModal survey={survey} onClose={close} onReject={(r, c) => decide('Rejected', r, c)} />}
       {dialog === 'update' && survey && <UpdateModal survey={survey} onClose={close} />}
       {dialog === 'complete' && <Confirm text={isAdmin ? 'Complete the final review of this batch and send it for reward credit?' : 'Complete the review of this batch and send it to an admin for final review?'} yes="Complete" onYes={complete} onClose={close} />}
-      {dialog === 'credit' && <Modal title="Confirm Action" onClose={close} footer={<><button type="button" className="btn btn-secondary" onClick={close}>Cancel</button><HoldButton label="Credit" onDone={credit} /></>}>Are you sure you want to credit reward for this batch? Points go to the wallets at once and cannot be taken back here.</Modal>}
+      {dialog === 'credit' && <Modal title="Confirm Action" onClose={close} footer={<><button type="button" className="btn btn-secondary" onClick={close}>Cancel</button><HoldButton label="Credit" onDone={credit} /></>}><CreditSum surveys={info.list.filter(isVerified)} rewards={db.rewards} />Are you sure you want to credit reward for this batch? Points go to the wallets at once and cannot be taken back here.</Modal>}
       {dialog === 'credited' && <Info title="Success" text="Reward credited successfully." onClose={() => navigate('/batches')} />}
       {dialog === 'remove-batch' && <Confirm danger text="Remove this batch? You can restore it from the removed records." yes="Remove" onYes={removeBatch} onClose={close} />}
       {dialog === 'remove-survey' && <Confirm danger text="Remove this survey from the batch? It will no longer count for review or rewards." yes="Remove" onYes={removeSurvey} onClose={close} />}

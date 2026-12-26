@@ -1,4 +1,4 @@
-import type { Batch, Database, Person, PersonRole, Survey } from './types';
+import type { Batch, Database, Person, PersonRole, RewardSettings, Survey } from './types';
 
 const pad = (v: number) => String(v).padStart(2, '0');
 export const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -71,11 +71,16 @@ export function batchInfo(db: Database, b: Batch) {
   };
 }
 
+/** Reverified shops can earn part of a point, so points keep two decimals. */
+export const points2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export const reverifyPoints = (r: RewardSettings) => points2((r.shopPoints * r.reverifyPercent) / 100);
+export const surveyPoints = (r: RewardSettings, s: Survey) => (s.type !== 'shop' ? r.normalPoints : s.listing?.shopId ? reverifyPoints(r) : r.shopPoints);
+
 export const wallet = (db: Database, userId: string) => {
   const earned = db.credits.filter((c) => c.userId === userId).reduce((t, c) => t + c.points, 0);
   const mine = db.payments.filter((p) => p.userId === userId);
   const used = mine.filter((p) => p.status !== 'FAILED').reduce((t, p) => t + p.points, 0);
-  return { earned, points: earned - used, cash: mine.filter((p) => p.status === 'PAID').reduce((t, p) => t + p.amount, 0) };
+  return { earned: points2(earned), points: points2(earned - used), cash: mine.filter((p) => p.status === 'PAID').reduce((t, p) => t + p.amount, 0) };
 };
 
 export const conversionFor = (db: Database, role: PersonRole) => db.rewards.conversion[role];

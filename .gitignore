@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Scraped shop list: real phone numbers, never commit it
+public/leads/
