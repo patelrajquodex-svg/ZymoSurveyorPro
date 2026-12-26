@@ -136,7 +136,7 @@ export const RoadScene: React.FC = () => (
       <g key={label} className="scene-stone" style={{ '--i': i } as React.CSSProperties}>
         <svg x={x - 23} y={y - 42} width="46" height="60" viewBox="0 0 40 52">
           <path d="M1.5 51V20a18.5 18.5 0 0 1 37 0v31z" fill="#f4f3ec" />
-          <path d="M1.5 23v-3a18.5 18.5 0 0 1 37 0v3z" fill={state === 'now' ? '#f2c200' : state === 'done' ? '#2f9a5a' : '#8b958f'} />
+          <path d="M1.5 23v-3a18.5 18.5 0 0 1 37 0v3z" fill={state === 'now' ? '#ffa01c' : state === 'done' ? '#94f002' : '#8b958f'} />
         </svg>
         <text x={state === 'now' ? x + 34 : x} y={state === 'now' ? y - 22 : y - 54} textAnchor={state === 'now' ? 'start' : 'middle'} className={state === 'now' ? 'now' : ''}>{label}</text>
       </g>

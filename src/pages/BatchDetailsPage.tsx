@@ -203,7 +203,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
           <div className="min-h-0 flex-1 overflow-y-auto">
             {list.length === 0 && <Empty title="No matching surveys" />}
             {list.map((s) => (
-              <button key={s.id} type="button" onClick={() => setSelected(s.id)} className="block w-full px-4 py-3 text-left" style={{ borderBottom: '1px solid var(--line)', borderLeft: `3px solid ${s === survey ? 'var(--primary)' : 'transparent'}`, background: s === survey ? 'var(--tint-strong)' : undefined }}>
+              <button key={s.id} type="button" onClick={() => setSelected(s.id)} className="block w-full px-4 py-3 text-left" style={{ borderBottom: '1px solid var(--line)', borderLeft: `3px solid ${s === survey ? 'var(--accent)' : 'transparent'}`, background: s === survey ? 'var(--tint-strong)' : undefined }}>
                 <span className="block font-medium">{surveyTitle(s)}</span>
                 <span className="block text-sm">{surveyKind(s)}</span>
                 <span className="muted id block text-xs">{s.id}</span>

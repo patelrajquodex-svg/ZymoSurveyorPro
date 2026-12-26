@@ -33,8 +33,8 @@ export const SURVEY_STATUSES = ['Awaiting Batch Submission', 'Pending Review', '
 export type SurveyStatus = (typeof SURVEY_STATUSES)[number];
 export const STATUS_COLOR: Record<SurveyStatus, string> = {
   'Awaiting Batch Submission': '#64748b',
-  'Pending Review': '#c8720a',
-  Verified: '#2f9150',
+  'Pending Review': '#e07a00',
+  Verified: '#8dee02',
   Rejected: '#ce2a4b',
   'Re-evaluation': '#2f62d9',
   Escalated: '#6d28d9',

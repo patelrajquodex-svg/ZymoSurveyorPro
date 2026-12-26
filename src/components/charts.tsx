@@ -42,8 +42,8 @@ export const LineChart: React.FC<{ days: Day[] }> = ({ days }) => {
   const pts = days.map((d, i) => ({ d, x: xOf(i, days.length), y: yOf(d.shop + d.independent, max) }));
   return (
     <Frame days={days} max={max} label="Surveys recorded per day">
-      <polyline fill="none" stroke="var(--primary)" strokeWidth="2" points={pts.map((p) => `${p.x},${p.y}`).join(' ')} />
-      {pts.map((p) => <circle key={p.d.date} cx={p.x} cy={p.y} r="3" fill="var(--primary)"><title>{`${p.d.date}: ${p.d.shop + p.d.independent}`}</title></circle>)}
+      <polyline fill="none" stroke="var(--accent)" strokeWidth="2" points={pts.map((p) => `${p.x},${p.y}`).join(' ')} />
+      {pts.map((p) => <circle key={p.d.date} cx={p.x} cy={p.y} r="3" fill="var(--accent)"><title>{`${p.d.date}: ${p.d.shop + p.d.independent}`}</title></circle>)}
     </Frame>
   );
 };
@@ -65,7 +65,7 @@ export const StackedBars: React.FC<{ days: Day[] }> = ({ days }) => {
           return (
             <g key={d.date}>
               <title>{`${d.date}: shop ${d.shop}, independent ${d.independent}`}</title>
-              <rect x={x} y={shopY} width={w} height={yOf(0, max) - shopY} fill="var(--primary)" />
+              <rect x={x} y={shopY} width={w} height={yOf(0, max) - shopY} fill="var(--primary)" stroke="var(--edge)" />
               <rect x={x} y={topY} width={w} height={shopY - topY} fill="var(--bar-quiet)" />
             </g>
           );

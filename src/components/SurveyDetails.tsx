@@ -18,7 +18,7 @@ const mail = (m: string) => m && <a className="underline" href={`mailto:${m}`}>{
 
 export const LocationButton: React.FC<{ survey: Survey }> = ({ survey }) => {
   const [open, setOpen] = useState(false);
-  const points = useMemo(() => [{ id: survey.id, lat: survey.lat, lng: survey.lng, color: '#2f9150', ring: false, label: `${surveyTitle(survey)} - ${surveyKind(survey)}` }], [survey]);
+  const points = useMemo(() => [{ id: survey.id, lat: survey.lat, lng: survey.lng, color: '#8dee02', ring: false, label: `${surveyTitle(survey)} - ${surveyKind(survey)}` }], [survey]);
   return (
     <>
       <button type="button" className="btn btn-sm btn-outline !py-1" onClick={() => setOpen(true)}><Icon name="geo-alt" /> View Location</button>

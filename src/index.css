@@ -8,18 +8,20 @@
   --surface: #ffffff;
   --surface-2: #fafaf8;
   --tint: #f4f5f1;
-  --tint-strong: #e9f1ea;
+  --tint-strong: #eaf9d2;
   --chip: #eff0ec;
   --text: #14150f;
   --muted: #60635a;
   --line: rgb(20 21 15 / 10%);
   --line-strong: rgb(20 21 15 / 25%);
-  /* Signboard green, and the yellow of a highway milestone for "the work is here". */
-  --primary: #14713d;
-  --primary-dark: #0e5a30;
-  --on-primary: #ffffff;
-  --signal: #f2c200;
-  --accent: #14713d;
+  /* The logo neon fills buttons, bars and grounds, always with dark text on it. --accent is its deep shade, for links and small marks on white.
+     The milestone colour, "the work is here", is an amber that stays apart from the neon. */
+  --primary: var(--neon);
+  --primary-dark: #7dd600;
+  --on-primary: #14150f;
+  --edge: #3f6b00;
+  --signal: #ffa01c;
+  --accent: #3f6b00;
   --danger: #c5303c;
   --field: #ffffff;
   --bar-quiet: #bcbfb5;
@@ -30,7 +32,7 @@
   --head: #ffffff;
   --head-quiet: #4a4d44;
   --head-wash: rgb(20 21 15 / 6%);
-  --head-mark: var(--primary);
+  --head-mark: var(--accent);
   --inverse: #15160f;
   --ease: cubic-bezier(.22, 1, .36, 1);
   color-scheme: light;
@@ -41,16 +43,15 @@
   --surface: #1a1b17;
   --surface-2: #1e1f1b;
   --tint: #23241f;
-  --tint-strong: #223027;
+  --tint-strong: #28351a;
   --chip: #282a24;
   --text: #f1f2ec;
   --muted: #a6a99f;
   --line: rgb(241 242 236 / 11%);
   --line-strong: rgb(241 242 236 / 27%);
-  --primary: #4fb878;
-  --primary-dark: #6bcb8f;
-  --on-primary: #06210f;
-  --accent: #6bcb8f;
+  --primary-dark: #abff2e;
+  --edge: transparent;
+  --accent: #a4f52b;
   --danger: #ec6a73;
   --field: #141510;
   --bar-quiet: #61645a;
@@ -61,7 +62,7 @@
   --head: #0b0c09;
   --head-quiet: #c4c7bd;
   --head-wash: rgb(255 255 255 / 9%);
-  --head-mark: var(--signal);
+  --head-mark: var(--neon);
   --inverse: #0b0c09;
   color-scheme: dark;
 }
@@ -110,7 +111,7 @@ strong { font-weight: 600; }
   .btn:active:not(:disabled) { transform: scale(.98); }
   .btn:disabled { @apply cursor-not-allowed; background: var(--chip); border-color: transparent; color: var(--muted); }
   .btn-sm { @apply px-2.5 text-sm; min-height: 32px; }
-  .btn-primary { background: var(--primary); color: var(--on-primary); }
+  .btn-primary { background: var(--primary); color: var(--on-primary); box-shadow: inset 0 0 0 1px rgb(20 21 15 / 14%); }
   .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
   .btn-outline, .btn-light, .btn-secondary, .btn-purple, .btn-info { background: var(--surface); border-color: var(--line-strong); color: var(--text); }
   .btn-outline:hover:not(:disabled), .btn-light:hover:not(:disabled), .btn-secondary:hover:not(:disabled), .btn-purple:hover:not(:disabled), .btn-info:hover:not(:disabled) { background: var(--tint); border-color: var(--text); }
@@ -179,7 +180,7 @@ strong { font-weight: 600; }
   .note-warn { @apply rounded-lg px-3.5 py-2.5 text-sm font-medium; background: color-mix(in srgb, var(--signal) 24%, var(--surface)); }
   .need { @apply px-5 py-2.5 text-sm font-medium; background: color-mix(in srgb, var(--signal) 24%, var(--surface)); }
   .toast { background: var(--inverse); color: #f1f3f0; border-color: rgb(255 255 255 / 12%); border-radius: 10px; }
-  .toast .bi:first-child { color: #6bcb8f; }
+  .toast .bi:first-child { color: #a4f52b; }
   .toast.bad .bi:first-child { color: #ff8a93; }
   .toast .toast-bar { background: rgb(255 255 255 / 35%); }
 
@@ -188,7 +189,7 @@ strong { font-weight: 600; }
   .route-step { @apply relative block min-w-0 pr-2; }
   .route-step > svg { @apply relative z-[1] block; }
   .route-step:not(:last-child)::before, .route-step:not(:last-child)::after { content: ''; position: absolute; left: 16px; right: 0; top: 17px; height: 3px; background: var(--stone-idle); }
-  .route-step:not(:last-child)::after { background: var(--primary); transform-origin: left; transform: scaleX(var(--fill)); transition: transform .4s var(--ease); }
+  .route-step:not(:last-child)::after { background: var(--accent); transform-origin: left; transform: scaleX(var(--fill)); transition: transform .4s var(--ease); }
   .route-role { @apply mt-1.5 block text-xs; color: var(--muted); }
   .route-who { @apply block truncate text-sm font-medium; }
 
@@ -227,17 +228,17 @@ strong { font-weight: 600; }
   .login-roles { @apply grid grid-cols-2 gap-1 rounded-[10px] p-1; background: var(--chip); }
   .login-roles button { @apply h-10 rounded-md font-medium; color: var(--muted); }
   .login-roles button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 12%); }
-  .staff-login { @apply relative flex min-h-screen items-center justify-center overflow-hidden p-4; background: #14713d; }
+  .staff-login { @apply relative flex min-h-screen items-center justify-center overflow-hidden p-4; background: var(--neon); }
   .staff-card { @apply relative z-[1] mb-16 flex w-full max-w-[960px] overflow-hidden rounded-[20px] p-2; background: var(--surface); animation: rise .45s var(--ease) both; }
   .staff-photo { @apply relative hidden w-[400px] shrink-0 overflow-hidden rounded-xl md:block; }
   .staff-photo > img:first-child { @apply h-full min-h-[560px] w-full object-cover; }
   .staff-form { @apply m-auto w-full max-w-[400px] px-4 py-10 sm:px-0; }
-  .staff-road { position: absolute; left: 0; right: 0; bottom: 32px; height: 56px; background: linear-gradient(#f2c200, #f2c200) top / 100% 3px no-repeat, linear-gradient(#f2c200, #f2c200) bottom / 100% 3px no-repeat, repeating-linear-gradient(90deg, #f4f3ec 0 44px, transparent 44px 88px) center / 100% 4px no-repeat, #15160f; animation: drive 1.1s var(--ease) both; }
+  .staff-road { position: absolute; left: 0; right: 0; bottom: 32px; height: 56px; background: linear-gradient(#f4f3ec, #f4f3ec) top / 100% 3px no-repeat, linear-gradient(#f4f3ec, #f4f3ec) bottom / 100% 3px no-repeat, repeating-linear-gradient(90deg, #f4f3ec 0 44px, transparent 44px 88px) center / 100% 4px no-repeat, #15160f; animation: drive 1.1s var(--ease) both; }
 
   /* Super Admin login: always dark, so it cannot be mistaken for the staff one */
   .super-login { @apply grid min-h-screen lg:grid-cols-[minmax(0,1.25fr)_minmax(420px,1fr)]; background: #10110d; color: #f1f2ec; }
   .super-scene { @apply hidden items-center overflow-hidden lg:flex; border-right: 1px solid rgb(255 255 255 / 9%); }
-  .super-form { @apply m-auto w-full max-w-[420px] px-5 py-12; --neon: #94f002; --surface: #1a1b17; --field: #1a1b17; --text: #f1f2ec; --muted: #a6a99f; --line: rgb(255 255 255 / 10%); --line-strong: rgb(255 255 255 / 24%); --primary: #f2c200; --primary-dark: #ffd633; --on-primary: #211b00; --accent: #f2c200; --danger: #ff8a93; --chip: #282a24; color-scheme: dark; }
+  .super-form { @apply m-auto w-full max-w-[420px] px-5 py-12; --neon: #94f002; --surface: #1a1b17; --field: #1a1b17; --text: #f1f2ec; --muted: #a6a99f; --line: rgb(255 255 255 / 10%); --line-strong: rgb(255 255 255 / 24%); --primary: #94f002; --primary-dark: #abff2e; --on-primary: #14150f; --accent: #a4f52b; --edge: transparent; --danger: #ff8a93; --chip: #282a24; color-scheme: dark; }
   .super-sub { @apply mt-3; color: #a6a99f; }
   .scene { @apply w-full; }
   .scene-ghost, .scene-road, .scene-dash, .scene-reveal { fill: none; }
@@ -247,7 +248,7 @@ strong { font-weight: 600; }
   .scene-reveal { stroke: #fff; stroke-width: 60; stroke-dasharray: 1 1; animation: ink 2.2s var(--ease) both; }
   .scene-stone { animation: rise .45s var(--ease) both; animation-delay: calc(var(--i) * 260ms); }
   .scene text { fill: #a6a99f; font-size: 17px; font-weight: 500; }
-  .scene text.now { fill: #f2c200; }
+  .scene text.now { fill: #ffa01c; }
 }
 
 @keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
@@ -265,7 +266,7 @@ strong { font-weight: 600; }
   .menu { transform-origin: 12% top; animation: menu-grow .2s var(--ease); }
   .menu.right-0 { transform-origin: 92% top; }
 
-  .stamp { position: absolute; right: 28px; top: 18px; z-index: 1; padding: 5px 14px 4px; border: 3px double currentColor; border-radius: 6px; color: var(--primary); font-size: 1.35rem; line-height: 1.1; font-weight: 700; font-stretch: 88%; text-transform: uppercase; text-align: center; rotate: -8deg; opacity: .85; pointer-events: none; }
+  .stamp { position: absolute; right: 28px; top: 18px; z-index: 1; padding: 5px 14px 4px; border: 3px double currentColor; border-radius: 6px; color: var(--accent); font-size: 1.35rem; line-height: 1.1; font-weight: 700; font-stretch: 88%; text-transform: uppercase; text-align: center; rotate: -8deg; opacity: .85; pointer-events: none; }
   .stamp.bad { color: var(--danger); }
   .stamp small { display: block; font-size: .68rem; font-weight: 500; text-transform: none; }
   .stamp.land { animation: stamp .38s cubic-bezier(.3, 1.4, .6, 1) both; }
@@ -308,7 +309,7 @@ strong { font-weight: 600; }
   .code input:focus ~ .code-cells .now { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   .code[data-state='wrong'] .code-cells { animation: shake .36s ease-out; }
   .code[data-state='wrong'] .code-cells span { border-color: var(--danger); }
-  .code[data-state='ok'] .code-cells span { background: #2f9a5a; border-color: #2f9a5a; color: #fff; }
+  .code[data-state='ok'] .code-cells span { background: #94f002; border-color: #94f002; color: #14150f; }
 }
 @keyframes menu-grow { from { opacity: 0; transform: scale(.94); } }
 @keyframes stamp { 0% { opacity: 0; scale: 2.2; } 60% { opacity: .95; scale: .94; } 100% { opacity: .85; scale: 1; } }
