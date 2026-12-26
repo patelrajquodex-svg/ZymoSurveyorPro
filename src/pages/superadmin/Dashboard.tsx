@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SUPER_ADMINS } from '../../auth/superAdmins';
-import { Backlog, LineChart, StatusShare, StackedBars } from '../../components/charts';
-import { Bar, Metric, RefreshButton, TicketTotals, useRefresh } from '../../components/dashboard';
-import { RoadRail, SurveyRoad } from '../../components/Road';
+import { Backlog, StatusShare, StackedBars } from '../../components/charts';
+import { Bar, Metric, QueueCard, RefreshButton, TicketTotals, useRefresh } from '../../components/dashboard';
+import { SurveyRoad } from '../../components/Road';
 import { Icon, Modal } from '../../components/ui';
 import { batchInfo, findPerson, fullName, nowIso, surveyStatus, SURVEY_STATUSES, toIso, us, points2 } from '../../data/model';
 import { REFERENCE_NOW } from '../../data/seed';
@@ -15,7 +15,6 @@ const PANELS = ['Top regions', 'Top surveyors', 'Rejection reasons', 'Pending wo
 const ALL = [...METRICS, ...PANELS];
 const KEY = 'zymo_portal_dashboard_hidden';
 const DAY = 86400e3;
-const RAIL: [string, string][] = [['overview', 'Overview'], ['tickets', 'Tickets'], ['analytics', 'Analytics'], ['queue', 'Queue']];
 
 const tally = (keys: string[]) => {
   const counts = new Map<string, number>();
@@ -24,7 +23,7 @@ const tally = (keys: string[]) => {
 };
 
 const Panel: React.FC<{ title: string; text: string; aside?: React.ReactNode; rows: { label: string; value: React.ReactNode; dot?: string; to?: string }[] }> = ({ title, text, aside, rows }) => (
-  <section className="card min-h-[14rem] p-5">
+  <section className="card p-5">
     <div className="mb-2 flex justify-between"><div><h2 className="font-medium">{title}</h2><p className="muted text-sm">{text}</p></div>{aside}</div>
     {rows.length === 0 && <p className="muted py-3">Nothing to show yet.</p>}
     {rows.map((r) => {
@@ -86,56 +85,53 @@ export const SuperAdminDashboard: React.FC = () => {
     return { id, name: sa ? `${sa.first} ${sa.last}` : fullName(p), sub: `${sa?.email ?? p?.email} / ${sa ? 'superadmin' : p?.role.toLowerCase()}`, cells: [mine.length, n('Open'), n('In progress'), n('Pending'), n('Resolved'), n('Closed')] };
   });
   const infos = db.batches.filter((b) => b.state === 'live').map((b) => batchInfo(db, b).validatorPending || b.stage === 'SUBMITTED FOR APPROVAL');
+  const toCredit = db.batches.filter((b) => b.state === 'live' && b.stage === 'BATCH REVIEW COMPLETED').length;
+  const toPay = db.payments.filter((p) => p.status === 'REQUESTED').length;
   const verified = surveys.filter((s) => s.status === 'Verified');
 
   return (
-    <div className="page-wide railed">
-      <RoadRail sections={RAIL} />
-      <div id="overview" className="card overview">
-        <div className="flex max-w-xl flex-col items-start"><div><p className="eyebrow">Super admin overview</p><h1 className="title mt-1">Platform control room</h1><p className="sub mt-1">Monitor survey volume, verification quality, rewards, regions, and team activity from one place.</p></div>
-          <button type="button" className="btn btn-light mt-5" onClick={() => setSettings(true)}><Icon name="gear" /> Dashboard settings</button></div>
-        <SurveyRoad db={db} batches={db.batches.filter((b) => b.state !== 'removed')} />
+    <div className="page-wide">
+      <div className={show('Pending work queue') ? 'desk' : ''}>
+        <SurveyRoad title="Platform control room" db={db} batches={db.batches.filter((b) => b.state !== 'removed')} aside={<button type="button" className="btn btn-light" onClick={() => setSettings(true)}><Icon name="gear" /> Dashboard settings</button>} />
+        {show('Pending work queue') && <QueueCard value={toCredit + toPay} title={toCredit + toPay === 1 ? 'thing needs you now' : 'things need you now'} action={toPay && !toCredit ? ['Pay surveyors', '/payment/request'] : ['Credit rewards', '/batches?tab=reward-ready']} rows={[{ label: 'Batches ready to credit', value: toCredit, to: '/batches?tab=reward-ready' }, { label: 'Payout requests', value: toPay, to: '/payment/request' }, { label: 'Batches with validators', value: infos.filter(Boolean).length, to: '/batches?tab=active' }, { label: 'Batches with admins', value: db.batches.filter((b) => b.state === 'live' && b.stage === 'VALIDATOR REVIEW COMPLETED').length, to: '/batches?tab=active' }]} />}
       </div>
-      <h2 className="my-4 font-medium">All-time overview</h2>
-      <div className="metrics">{METRICS.filter(show).map((k) => <Metric key={k} label={k} value={metric[k][0]} note={metric[k][1]} to={metric[k][2]} />)}</div>
+      <div className="mt-4 metrics">{METRICS.filter(show).map((k) => <Metric key={k} label={k} value={metric[k][0]} note={metric[k][1]} to={metric[k][2]} />)}</div>
+
+      <section id="analytics" className="mt-12">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div><h2 className="text-xl font-medium">Survey analytics</h2><p className="muted text-sm">{nice(days[0].date)} to {nice(end)}, IST</p></div>
+          <div className="flex items-end gap-2"><label className="text-sm">Period<select className="field mt-1 text-base" value={period} onChange={(e) => { setPeriod(Number(e.target.value)); refresh(); }}>{[7, 30, 90].map((p) => <option key={p} value={p}>Last {p} days</option>)}</select></label><RefreshButton label="Refresh charts" onRefresh={refresh} /></div>
+        </div>
+        {loading ? <p className="py-16 text-center">Loading charts...</p> : (
+          <>
+            <div className="card grid grid-cols-2 p-2 lg:grid-cols-4"><Bar label="Recorded surveys" value={within.length} to="/surveys" /><Bar label="Awaiting batch submission" value={inPeriod('Awaiting Batch Submission')} to={link('Awaiting Batch Submission')} /><Bar label="Pending review" value={inPeriod('Pending Review')} to={link('Pending Review')} /><Bar label="Verified" value={inPeriod('Verified')} to={link('Verified')} /></div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-3">
+              <div className="card p-5 lg:col-span-2 lg:row-span-2"><StackedBars days={days} /></div>
+              <div className="card p-5"><h3 className="font-medium">Survey status</h3><p className="muted mb-4 text-sm">Current status</p><StatusShare parts={SURVEY_STATUSES.map((s) => ({ label: s, value: inPeriod(s), color: { 'Awaiting Batch Submission': 'var(--bar-quiet)', 'Pending Review': 'var(--signal)', Verified: 'var(--primary)', Rejected: 'var(--danger)', 'Re-evaluation': '#4b7fb5', Escalated: 'var(--text)' }[s] }))} /></div>
+              <div className="card p-5"><h3 className="font-medium">Review backlog</h3><p className="muted mb-4 text-sm">Waiting for review, by age</p><Backlog rows={[{ label: 'Under 24h', value: pending.filter((s) => age(s) < 24).length, color: 'var(--primary)' }, { label: '24-48h', value: pending.filter((s) => age(s) >= 24 && age(s) < 48).length, color: 'var(--signal)' }, { label: '48h+', value: pending.filter((s) => age(s) >= 48).length, color: 'var(--danger)' }]} /></div>
+            </div>
+          </>
+        )}
+      </section>
+
+      <div id="queue" className="mt-4 grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+        {show('System health') && <Panel title="System health" text={us(checked)} aside={<Link to="/control/health" className="btn btn-light h-fit"><Icon name="activity" /> Open</Link>} rows={SERVICES.map((s) => ({ label: s.name, dot: s.ok ? 'var(--primary)' : 'var(--signal)', value: s.status }))} />}
+        {show('Top regions') && <Panel title="Top regions" text="By survey volume" rows={tally(surveys.map((s) => s.shop?.pin ?? '')).map(([label, n]) => ({ label, value: `${n} surveys` }))} />}
+        {show('Top surveyors') && <Panel title="Top surveyors" text="Highest submissions" rows={tally(verified.map((s) => db.batches.find((b) => b.id === s.batchId)?.surveyorId ?? '')).map(([label, n]) => ({ label, value: `${n} surveys` }))} />}
+        {show('Rejection reasons') && <Panel title="Rejection reasons" text="Validator feedback" rows={tally(surveys.filter((s) => s.status === 'Rejected').map((s) => s.reason)).map(([label, value]) => ({ label, value }))} />}
+      </div>
       <TicketTotals tickets={tickets} scope="Platform totals" />
-      <h3 className="mb-2 mt-8 font-medium">Assigned ticket workload</h3>
+      <h3 className="mb-3 mt-6 font-medium">Assigned ticket workload</h3>
       <div className="card table-wrap">
         <table className="w-full text-sm">
           <thead><tr className="text-left">{['Reviewer', 'Assigned', 'Open', 'In progress', 'Pending', 'Resolved / awaiting approval', 'Closed'].map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${i ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
           <tbody>{reviewers.map((r) => <tr key={r.id} className="rule"><td className="px-3 py-2"><strong className="font-medium">{r.name}</strong><span className="muted block text-xs">{r.sub}</span></td>{r.cells.map((c, i) => <td key={i} className="px-3 py-2 text-right">{c}</td>)}</tr>)}</tbody>
         </table>
       </div>
-
-      <section id="analytics" className="mt-12">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <div><h2 className="text-xl font-medium">Survey analytics</h2><p className="muted text-sm">{nice(days[0].date)} - {nice(end)} / IST</p></div>
-          <div className="flex items-end gap-2"><label className="text-sm">Period<select className="field mt-1 text-base" value={period} onChange={(e) => { setPeriod(Number(e.target.value)); refresh(); }}>{[7, 30, 90].map((p) => <option key={p} value={p}>Last {p} days</option>)}</select></label><RefreshButton label="Refresh charts" onRefresh={refresh} /></div>
-        </div>
-        {loading ? <p className="py-16 text-center">Loading charts...</p> : (
-          <>
-            <div className="grid grid-cols-2 gap-y-3 lg:grid-cols-4"><Bar label="Recorded surveys" value={within.length} to="/surveys" /><Bar label="Awaiting batch submission" value={inPeriod('Awaiting Batch Submission')} to={link('Awaiting Batch Submission')} /><Bar label="Pending review" value={inPeriod('Pending Review')} to={link('Pending Review')} /><Bar label="Verified" value={inPeriod('Verified')} to={link('Verified')} /></div>
-            <div className="mt-5 grid gap-3 lg:grid-cols-3">
-              <div className="card p-5 lg:col-span-2"><h3 className="font-medium">Survey activity</h3><p className="muted mb-4 text-sm">Daily records</p><LineChart days={days} /></div>
-              <div className="card p-5"><h3 className="font-medium">Survey status</h3><p className="muted mb-4 text-sm">Current status</p><StatusShare parts={SURVEY_STATUSES.map((s) => ({ label: s, value: inPeriod(s), color: { 'Awaiting Batch Submission': 'var(--bar-quiet)', 'Pending Review': 'var(--signal)', Verified: 'var(--primary)', Rejected: 'var(--danger)', 'Re-evaluation': '#4b7fb5', Escalated: 'var(--text)' }[s] }))} /></div>
-              <div className="card p-5 lg:col-span-2"><h3 className="font-medium">Shop vs independent</h3><p className="muted mb-4 text-sm">Daily records by survey type</p><StackedBars days={days} /></div>
-              <div className="card p-5"><h3 className="font-medium">Review backlog</h3><p className="muted mb-4 text-sm">Pending review / age since record creation</p><Backlog rows={[{ label: 'Under 24h', value: pending.filter((s) => age(s) < 24).length, color: 'var(--primary)' }, { label: '24-48h', value: pending.filter((s) => age(s) >= 24 && age(s) < 48).length, color: 'var(--signal)' }, { label: '48h+', value: pending.filter((s) => age(s) >= 48).length, color: 'var(--danger)' }]} /></div>
-            </div>
-          </>
-        )}
-      </section>
-
-      <div id="queue" className="mt-10 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {show('Pending work queue') && <Panel title="Pending work queue" text="Needs attention now" rows={[{ label: 'Validator review batches', dot: 'var(--signal)', value: infos.filter(Boolean).length, to: '/batches?tab=active' }, { label: 'Admin review batches', dot: 'var(--signal)', value: db.batches.filter((b) => b.state === 'live' && b.stage === 'VALIDATOR REVIEW COMPLETED').length, to: '/batches?tab=active' }, { label: 'Reward credit batches', dot: 'var(--primary)', value: db.batches.filter((b) => b.state === 'live' && b.stage === 'BATCH REVIEW COMPLETED').length, to: '/batches?tab=reward-ready' }, { label: 'Manual payout requests', dot: 'var(--signal)', value: db.payments.filter((p) => p.status === 'REQUESTED').length, to: '/payment/request' }]} />}
-        {show('System health') && <Panel title="System health" text={us(checked)} aside={<Link to="/control/health" className="btn btn-light h-fit"><Icon name="activity" /> Open</Link>} rows={SERVICES.map((s) => ({ label: s.name, dot: s.ok ? 'var(--primary)' : 'var(--signal)', value: s.status }))} />}
-        {show('Top regions') && <Panel title="Top regions" text="By survey volume" rows={tally(surveys.map((s) => s.shop?.pin ?? '')).map(([label, n]) => ({ label, value: `${n} surveys` }))} />}
-        {show('Top surveyors') && <Panel title="Top surveyors" text="Highest submissions" rows={tally(verified.map((s) => db.batches.find((b) => b.id === s.batchId)?.surveyorId ?? '')).map(([label, n]) => ({ label, value: `${n} surveys` }))} />}
-        {show('Rejection reasons') && <Panel title="Rejection reasons" text="Validator feedback" rows={tally(surveys.filter((s) => s.status === 'Rejected').map((s) => s.reason)).map(([label, value]) => ({ label, value }))} />}
-      </div>
       {settings && (
         <Modal title="Dashboard Settings" onClose={() => setSettings(false)} footer={<><button type="button" className="btn btn-secondary" onClick={() => save([])}>Reset</button><button type="button" className="btn btn-primary" onClick={() => setSettings(false)}>Done</button></>}>
           {([['Metric cards', METRICS], ['Panels', PANELS]] as const).map(([name, list]) => (
-            <fieldset key={name} className="mb-3"><legend className="eyebrow mb-1">{name}</legend>{list.map((k) => <label key={k} className="flex cursor-pointer items-center gap-2 py-0.5"><input type="checkbox" checked={show(k)} onChange={() => save(show(k) ? [...hidden, k] : ALL.filter((x) => x !== k && hidden.includes(x)))} /> {k}</label>)}</fieldset>
+            <fieldset key={name} className="mb-3"><legend className="muted mb-1 text-sm">{name}</legend>{list.map((k) => <label key={k} className="flex cursor-pointer items-center gap-2 py-0.5"><input type="checkbox" checked={show(k)} onChange={() => save(show(k) ? [...hidden, k] : ALL.filter((x) => x !== k && hidden.includes(x)))} /> {k}</label>)}</fieldset>
           ))}
         </Modal>
       )}

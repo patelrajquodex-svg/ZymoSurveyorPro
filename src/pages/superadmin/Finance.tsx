@@ -96,9 +96,9 @@ export const PaymentsPage: React.FC = () => {
   const current = all.find((r) => r.id === open);
   return (
     <div className="page-wide !px-4 sm:!px-6">
-      <h1 className="sr-only">Redeem Request</h1>
+      <h1 className="title mb-5">Redeem requests</h1>
       <div className="panel">
-        <div className="mb-4 flex flex-wrap items-center gap-2.5"><input className="field min-w-[14rem] !w-auto flex-1 shadow-md" aria-label="Search payments" placeholder="Search payments" value={query} onChange={(e) => setQuery(e.target.value)} /><Select aria-label="Payment status" className="!w-52" value={status} onChange={setStatus} options={[['', 'All payment statuses'], ['REQUESTED', 'Requested'], ['PAID', 'Paid'], ['FAILED', 'Failed']]} /><DateFilter filter={dates} label="Request date" /></div>
+        <div className="mb-4 flex flex-wrap items-center gap-2.5"><input className="field min-w-[14rem] !w-auto flex-1" aria-label="Search payments" placeholder="Search payments" value={query} onChange={(e) => setQuery(e.target.value)} /><Select aria-label="Payment status" className="!w-52" value={status} onChange={setStatus} options={[['', 'All payment statuses'], ['REQUESTED', 'Requested'], ['PAID', 'Paid'], ['FAILED', 'Failed']]} /><DateFilter filter={dates} label="Request date" /></div>
         <div className="mb-4 flex gap-2"><ColumnsMenu columns={columns} /><ExportMenu name="payments" columns={columns.shown} page={pager.rows} all={rows} /></div>
         <div className="card p-3"><DataTable columns={columns.shown} rows={pager.rows} actions={(r) => <button type="button" className="btn btn-primary btn-icon" aria-label={`Open ${r.id}`} onClick={() => setOpen(r.id)}><Icon name="search" /></button>} /><Pager pager={pager} /></div>
       </div>
@@ -128,8 +128,8 @@ export const RewardSettingsPage: React.FC = () => {
   const section = (title: string, children: React.ReactNode) => <section className="space-y-3"><h2 className="font-medium">{title}</h2><div className="grid gap-4 md:grid-cols-3">{children}</div></section>;
   return (
     <div className="page-wide !px-4 sm:!px-6">
+      <h1 className="title mb-5">Reward settings</h1>
       <form className="panel !p-0" onSubmit={save}>
-        <h1 className="px-4 py-3 font-semibold" style={{ borderBottom: '1px solid var(--line)' }}>Reward Settings</h1>
         <div className="space-y-5 p-4">
           {section('Batch', num('surveysPerBatch', 'Surveys per batch', 1))}
           {section('Surveyor Points', <>{num('normalPoints', 'Normal survey points')}<div>{num('shopPoints', 'New shop survey points')}<p className="muted mt-1 text-sm">Paid once, to the surveyor who finds the shop</p></div><div>{num('reverifyPercent', 'Reverified shop (% of new shop points)')}<p className="muted mt-1 text-sm">A scraped shop pays {reverifyPoints(f)} instead of {f.shopPoints}, only the first time</p></div></>)}

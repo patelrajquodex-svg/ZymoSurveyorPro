@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { DataTable, MiniPager, usePager } from '../components/table';
-import { Field, Icon, Modal } from '../components/ui';
+import { Empty, Field, Icon, Modal } from '../components/ui';
 import { conversionFor, dmy, findPerson, newId, nowIso, wallet } from '../data/model';
 import { isUpi } from '../data/upi';
 import { useApp, useUser } from '../store/AppContext';
@@ -15,9 +15,9 @@ export const RewardHistoryPage: React.FC = () => {
   const pager = usePager(rows);
   return (
     <div className="page-wide">
-      <h1 className="sr-only">Reward History</h1>
+      <h1 className="title mb-5">Reward history</h1>
       <div className="card p-4">
-        {rows.length === 0 ? <p className="text-center">No reward history found</p> : (
+        {rows.length === 0 ? <Empty figure="drawer" title="No rewards yet" text="Points appear here once a batch you reviewed is credited" /> : (
           <>
             <DataTable rows={pager.rows} columns={[{ key: 'b', label: 'Batch ID', text: (r) => r.batchId }, { key: 'p', label: 'Points credited', text: (r) => r.points }, { key: 'd', label: 'Credited on', text: (r) => dmy(r.at) }]} />
             <div className="mt-4"><MiniPager {...pager} /></div>
@@ -54,10 +54,10 @@ export const RedeemPointsPage: React.FC = () => {
   };
   return (
     <div className="page-wide">
+      <h1 className="title mb-5">Redeem points</h1>
       <div className="panel !p-0">
-        <h1 className="px-4 py-3 text-lg font-medium" style={{ borderBottom: '1px solid var(--line)' }}>Redeem Points</h1>
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div><p className="text-xl">Your Current Points: {points}</p><p className="muted text-sm">{rate.points} points = Rs {rate.rupees} | Minimum redemption: {min} points</p></div>
+          <div><p className="figure mb-2">{points} <span className="text-lg tracking-normal">points</span></p><p className="muted text-sm">{rate.points} points = Rs {rate.rupees} | Minimum redemption: {min} points</p></div>
           <button type="button" className="btn btn-purple" disabled={points < min} onClick={() => { setAmount(points); setUpi(me?.upi ?? ''); setOpen(true); }}><Icon name="gift" /> Redeem Points</button>
         </div>
         <div className="p-4 pt-0">

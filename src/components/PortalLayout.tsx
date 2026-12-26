@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { us, wallet } from '../data/model';
-import { menuFor, pagesFor } from '../nav';
+import { menuFor } from '../nav';
 import type { NavGroup } from '../nav';
 import { useApp, useUser } from '../store/AppContext';
 import { Caps, Keyboard } from './Keyboard';
@@ -10,32 +10,47 @@ import { usePopup } from './table';
 import { Roll, SoundButton, ThemeSwitch } from './Touch';
 import { Avatar, Icon } from './ui';
 
-const Group: React.FC<{ group: NavGroup }> = ({ group }) => {
-  const { open, setOpen, ref } = usePopup();
+const inGroup = (group: NavGroup, pathname: string) => !!group.items?.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`));
+
+/** Every page of the portal, one click away. The group you are in stays open. */
+const SideNav: React.FC<{ groups: NavGroup[]; onGo?: () => void }> = ({ groups, onGo }) => {
   const { pathname } = useLocation();
-  const here = group.items?.some((i) => pathname.startsWith(i.to));
-  const base = 'nav-item';
-  if (group.to) {
-    return (
-      <NavLink to={group.to} className={base}>
-        <Icon name={group.icon} /> {group.label}
-      </NavLink>
-    );
-  }
+  const [picked, setPicked] = useState<{ at: string; label: string }>({ at: '', label: '' });
+  // Few groups fit on the screen together; the Super Admin has many, so they open one at a time.
+  const all = groups.length < 5;
+  const opened = picked.at === pathname ? picked.label : groups.find((g) => inGroup(g, pathname))?.label;
   return (
-    <div className="relative" ref={ref} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(true)} className={base} data-here={here || undefined}>
-        <Icon name={group.icon} /> {group.label} <Icon name="chevron-down" className="text-[.6rem] opacity-60" />
-      </button>
-      {open && (
-        <div className="absolute left-0 top-full z-40 pt-1">
-          <div className="menu static min-w-[11.5rem]">
-            {group.items?.map(({ label, to, go }) => (
-              <Link key={to} to={to} onClick={() => setOpen(false)} className={`menu-item !flex items-center justify-between gap-6 ${pathname === to ? 'on' : ''}`}>{label}{go && <Caps keys={`g ${go}`} />}</Link>
-            ))}
-          </div>
+    <nav aria-label="Main" className="side-nav">
+      {groups.map((g) => g.to ? (
+        <NavLink key={g.label} to={g.to} onClick={onGo} className="side-link"><Icon name={g.icon} /><span className="flex-1">{g.label}</span></NavLink>
+      ) : (
+        <div key={g.label}>
+          {all ? <p className="side-title">{g.label}</p> : (
+            <button type="button" className="side-link" aria-expanded={opened === g.label} data-here={inGroup(g, pathname) || undefined} onClick={() => setPicked({ at: pathname, label: opened === g.label ? '' : g.label })}>
+              <Icon name={g.icon} /><span className="flex-1">{g.label}</span><Icon name="chevron-down" className="side-turn" />
+            </button>
+          )}
+          {(all || opened === g.label) && (
+            <ul className={all ? '' : 'side-sub'}>
+              {g.items?.map(({ label, to, go }) => (
+                <li key={to}><Link to={to} onClick={onGo} aria-current={pathname === to || pathname.startsWith(`${to}/`) ? 'page' : undefined} className="side-link">{all && <Icon name={g.icon} />}<span className="flex-1">{label}</span>{go && <Caps keys={`g ${go}`} />}</Link></li>
+              ))}
+            </ul>
+          )}
         </div>
-      )}
+      ))}
+    </nav>
+  );
+};
+
+const Points: React.FC = () => {
+  const { db, toast } = useApp();
+  const user = useUser();
+  return (
+    <div className="side-points">
+      <p className="flex items-center justify-between text-sm font-medium">Your points<button type="button" aria-label="Refresh points" onClick={() => toast('Points are up to date.')}><Icon name="arrow-clockwise" /></button></p>
+      <p className="mt-1 text-[2rem] leading-none"><Roll value={wallet(db, user.id).points} /> <span className="text-base">pts</span></p>
+      <Link to="/redeem-points" className="mt-3 inline-block font-medium underline underline-offset-4">Redeem</Link>
     </div>
   );
 };
@@ -51,7 +66,7 @@ const Bell: React.FC = () => {
     <div className="relative" ref={ref}>
       <button type="button" className="round relative" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name="bell" />
-        {unread > 0 && <span className="badge b-red absolute -right-2 -top-2.5">{unread}</span>}
+        {unread > 0 && <span className="badge b-red solid absolute -right-2 -top-2.5">{unread}</span>}
       </button>
       {open && (
         <div className="menu right-0 mt-2 max-h-[24rem] w-[min(23rem,90vw)] overflow-y-auto !py-0">
@@ -82,7 +97,7 @@ const Account: React.FC<{ onKeys: () => void }> = ({ onKeys }) => {
   const { open, setOpen, ref } = usePopup();
   return (
     <div className="relative" ref={ref}>
-      <button type="button" aria-label="Account menu" aria-expanded={open} onClick={() => setOpen(!open)}><Avatar initials={user.initials} image={user.avatar} /></button>
+      <button type="button" aria-label={`Account menu, ${user.initials}`} aria-expanded={open} onClick={() => setOpen(!open)}><Avatar initials={user.initials} image={user.avatar} /></button>
       {open && (
         <div className="menu right-0 mt-2 w-56">
           <p className="px-4 pb-2 text-sm font-semibold">Account</p>
@@ -97,7 +112,7 @@ const Account: React.FC<{ onKeys: () => void }> = ({ onKeys }) => {
 };
 
 export const PortalLayout: React.FC = () => {
-  const { db, toast } = useApp();
+  const { db } = useApp();
   const user = useUser();
   const { pathname } = useLocation();
   const [mobile, setMobile] = useState(false);
@@ -105,37 +120,44 @@ export const PortalLayout: React.FC = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  useEffect(() => {
+    if (!mobile) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobile(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobile]);
   const groups = menuFor(user.role);
+  const staff = user.role !== 'super_admin';
+  const brand = (
+    <Link to="/dashboard" className="flex flex-col gap-1.5 rounded-lg px-3 pb-5 pt-3" onClick={() => setMobile(false)}>
+      <Logo className="h-[26px] self-start" />
+      <span className="text-sm" style={{ color: 'var(--muted)' }}>{user.roleLabel}</span>
+    </Link>
+  );
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-30 masthead flex h-16 items-center gap-2 px-3 sm:gap-3 sm:px-6">
-        <button type="button" className="btn btn-outline btn-icon shrink-0 xl:hidden" aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)}><Icon name="list" className="text-xl" /></button>
-        <Link to="/dashboard" className="flex h-9 items-center gap-3">
-          <Logo className="h-[20px] sm:h-[26px]" />
-          <span className="role-tag">{user.roleLabel}</span>
-        </Link>
-        <nav className="mx-auto hidden items-center gap-1 xl:flex" aria-label="Main">{groups.map((g) => <Group key={g.label} group={g} />)}</nav>
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-3 xl:ml-0">
-          {user.role !== 'super_admin' && (
-            <span className="points hidden sm:flex">
-              <Icon name="wallet2" />
-              <span className="font-semibold tabular-nums"><Roll value={wallet(db, user.id).points} /> pts</span>
-              <button type="button" aria-label="Refresh points" onClick={() => toast('Points are up to date.')}><Icon name="arrow-clockwise" /></button>
-            </span>
-          )}
-          <button type="button" className="find" aria-label="Search pages, records and actions" aria-keyshortcuts="Control+K Meta+K" title="Search pages, records and actions" onClick={() => setPanel('menu')}><Icon name="search" /><span>Search</span><Caps keys="$mod+k" /></button>
-          <span className="hidden sm:block"><SoundButton /></span>
-          <ThemeSwitch />
-          <Bell />
-          <Account onKeys={() => setPanel('help')} />
-        </div>
-      </header>
-      {mobile && (
-        <nav className="card grid gap-1 !rounded-none p-3 sm:grid-cols-3 xl:hidden" aria-label="Main">
-          {pagesFor(user.role).map(({ label, to }) => <Link key={to} to={to} onClick={() => setMobile(false)} className={`menu-item ${pathname === to ? 'on' : ''}`}>{label}</Link>)}
-        </nav>
-      )}
-      <main><Outlet /></main>
+    <div className="shell">
+      <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
+      <aside className="side"><div className="side-in ink">{brand}<SideNav groups={groups} />{staff && <Points />}</div></aside>
+      <div className="min-w-0">
+        <header className="topbar">
+          <button type="button" className="btn btn-outline btn-icon shrink-0 xl:hidden" aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)}><Icon name="list" className="text-xl" /></button>
+          <Link to="/dashboard" className="xl:hidden" aria-label="Zymo, dashboard"><Logo className="h-[20px]" /></Link>
+          <button type="button" className="find" aria-keyshortcuts="Control+K Meta+K" title="Search pages, records and actions" onClick={() => setPanel('menu')}><Icon name="search" /><span className="find-text">Search pages, records and actions</span><Caps keys="$mod+k" /></button>
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+            {staff && <span className="hidden text-sm sm:inline xl:hidden">{wallet(db, user.id).points} pts</span>}
+            <span className="hidden sm:block"><SoundButton /></span>
+            <ThemeSwitch />
+            <Bell />
+            <Account onKeys={() => setPanel('help')} />
+          </div>
+        </header>
+        {mobile && (
+          <div className="drawer xl:hidden" onClick={(e) => e.target === e.currentTarget && setMobile(false)}>
+            <div className="side-in ink">{brand}<SideNav groups={groups} onGo={() => setMobile(false)} />{staff && <Points />}</div>
+          </div>
+        )}
+        <main id="main" tabIndex={-1} className="outline-none"><Outlet /></main>
+      </div>
       <Keyboard panel={panel} setPanel={setPanel} />
     </div>
   );

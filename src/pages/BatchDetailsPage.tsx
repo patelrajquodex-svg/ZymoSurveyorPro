@@ -100,7 +100,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
   const isAdmin = user.role === 'admin';
   const batch = db.batches.find((b) => b.id === batchId);
   if (!batch || !(isSuper || (batch.state === 'live' && (isAdmin ? batch.adminId : batch.validatorId) === user.id))) {
-    return <div className="page"><Empty title="Batch not found" text="It may have been removed or assigned to someone else." /><Link to="/batches" className="btn btn-outline mt-4">Back to batches</Link></div>;
+    return <div className="page flex flex-col items-center"><Empty figure="loupe" title="Batch not found" text="It may have been removed or assigned to someone else" /><Link to="/batches" className="btn btn-outline mt-4">Back to batches</Link></div>;
   }
 
   const info = batchInfo(db, batch);
@@ -210,8 +210,8 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
     <div className="page-wide !px-4 sm:!px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <button type="button" className="btn btn-light btn-icon mt-2 !h-8 !w-8" aria-label="Back to batches" onClick={() => navigate('/batches')}><Icon name="arrow-left" /></button>
-          <div className="min-w-0"><p className="eyebrow">Batch details</p><h1 className="title id">{batch.id}</h1></div>
+          <button type="button" className="btn btn-light btn-icon mt-1" aria-label="Back to batches" onClick={() => navigate('/batches')}><Icon name="arrow-left" /></button>
+          <div className="min-w-0"><h1 className="title">{info.surveyor}</h1><p className="muted id">{batch.id}</p></div>
         </div>
         <div className="flex flex-wrap gap-2 pt-2">
           {mine && openCount === 0 && info.total > 0 && <button type="button" className="btn btn-primary arrive" onClick={() => setDialog('complete')}><Icon name="check2" /> Complete Review</button>}
@@ -219,7 +219,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
           {isSuper && batch.state === 'live' && batch.stage === 'BATCH REVIEW COMPLETED' && <button type="button" className="btn btn-primary" onClick={() => setDialog('credit')}>Credit Rewards</button>}
         </div>
       </div>
-      <div className="card my-4 px-5 pb-4 pt-3"><p className="muted flex flex-wrap gap-6 text-sm"><span>{info.total} surveys</span><span>{info.pending} pending</span><span>{info.workflow}</span></p><BatchRoute batch={batch} info={info} /></div>
+      <div className="card my-4 flex flex-wrap items-center gap-x-10 gap-y-3 px-5 py-4"><p className="flex gap-6">{([[info.total, info.total === 1 ? 'survey' : 'surveys'], [info.pending, 'pending']] as const).map(([n, t]) => <span key={t}><span className="block text-[1.9rem] leading-none">{n}</span>{' '}<span className="muted text-sm">{t}</span></span>)}</p><span className="min-w-0 flex-1 basis-[460px]"><BatchRoute batch={batch} info={info} /></span></div>
       <ReviewKeys keys={[
         { keys: 'j', label: 'Next survey (or →)', run: index >= 0 && index < list.length - 1 ? () => setSelected(list[index + 1].id) : undefined },
         { keys: 'k', label: 'Previous survey (or ←)', run: index > 0 ? () => setSelected(list[index - 1].id) : undefined },
@@ -232,14 +232,14 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
         { keys: 'f', label: isSuper ? 'Credit rewards' : 'Finish this review', run: mine && openCount === 0 && info.total > 0 ? () => setDialog('complete') : isSuper && batch.state === 'live' && batch.stage === 'BATCH REVIEW COMPLETED' ? () => setDialog('credit') : undefined },
         { keys: 'u', label: 'Back to batches', run: () => navigate('/batches') },
       ]} />
-      <div data-own-keys="" className="card grid overflow-hidden lg:h-[calc(100vh-330px)] lg:min-h-[480px] lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div data-own-keys="" className="card grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100vh-268px)] lg:min-h-[500px] lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="flex min-h-0 flex-col" style={{ borderRight: '1px solid var(--line)' }}>
           <div className="relative p-3"><Icon name="search" className="muted absolute left-6 top-[1.2rem]" /><input className="field !pl-9" aria-label="Search surveys" placeholder="Search surveys" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
           <div className="tabs px-1">{['All', 'Pending', 'Reviewed', 'Priority'].map((t) => <button key={t} type="button" aria-pressed={tab === t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => { cue('tab'); setTab(t); }}>{t}</button>)}<TabLine on={tab} /></div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {list.length === 0 && <Empty title="No matching surveys" />}
             {list.map((s) => (
-              <button key={s.id} type="button" onClick={() => setSelected(s.id)} className="block w-full px-4 py-3 text-left" style={{ borderBottom: '1px solid var(--line)', borderLeft: `3px solid ${s === survey ? 'var(--accent)' : 'transparent'}`, background: s === survey ? 'var(--tint-strong)' : undefined }}>
+              <button key={s.id} type="button" onClick={() => setSelected(s.id)} className={`pick ${s === survey ? 'on' : ''}`}>
                 <span className="block font-medium">{surveyTitle(s)}</span>
                 <span className="block text-sm">{surveyKind(s)}</span>
                 <span className="muted id block text-xs">{s.id}</span>
@@ -250,8 +250,8 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
         </div>
         {survey ? (
           <div className="flex min-h-0 flex-col">
-            <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3" style={{ borderBottom: '1px solid var(--line)' }}>
-              <div><p className="muted text-sm">{survey.type === 'shop' ? 'Shop Survey' : 'Independent Surveys'}</p><h2 className="text-lg font-medium">{surveyTitle(survey)}</h2><p className="muted id text-xs">{survey.id}</p></div>
+            <div className="ink flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <div><p className="muted text-sm">{survey.type === 'shop' ? 'Shop Survey' : 'Independent Surveys'}</p><h2 className="text-xl font-medium">{surveyTitle(survey)}</h2><p className="muted id text-xs">{survey.id}</p></div>
               <div className="flex flex-wrap items-center gap-2">
                 {isSuper && batch.state === 'live' && batch.stage !== 'REWARD CREDITED' && <button type="button" className="btn btn-sm btn-outline-danger !py-1" onClick={() => setDialog('remove-survey')}>Remove survey</button>}
                 <button type="button" className="px-2 disabled:opacity-40" aria-label="Previous survey" disabled={index === 0} onClick={() => setSelected(list[index - 1].id)}><Icon name="chevron-left" /></button>
