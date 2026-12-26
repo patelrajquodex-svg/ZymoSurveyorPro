@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { SUPER_ADMINS } from '../auth/superAdmins';
 import { newId, nowIso } from '../data/model';
 import { cue } from '../feel';
@@ -100,7 +100,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [closeToast]
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     write(localStorage, THEME_KEY, theme);
   }, [theme]);

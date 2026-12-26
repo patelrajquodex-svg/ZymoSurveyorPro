@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Ticket } from '../data/types';
 import { Icon } from './ui';
+import { Skeleton } from './Live';
 
 export const Metric: React.FC<{ label: string; value: string | number; note?: string; to?: string }> = ({ label, value, note, to }) => {
   const body = (
@@ -47,7 +48,7 @@ export const TicketTotals: React.FC<{ tickets: Ticket[]; scope: string }> = ({ t
         <div><h2 className="text-xl font-medium">Support tickets</h2><p className="muted text-sm">{scope} / All time</p></div>
         <RefreshButton label="Refresh ticket totals" onRefresh={refresh} />
       </div>
-      {loading ? <p className="py-12 text-center">Loading ticket totals...</p> : (
+      {loading ? <Skeleton kind="stats" label="Loading ticket totals" /> : (
         <>
           <div className="grid grid-cols-2 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
             <Bar label="All tickets" value={tickets.length} to="/support/tickets" />

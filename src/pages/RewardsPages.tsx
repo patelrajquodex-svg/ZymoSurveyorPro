@@ -5,6 +5,7 @@ import { conversionFor, dmy, findPerson, newId, nowIso, wallet } from '../data/m
 import { isUpi } from '../data/upi';
 import { useApp, useUser } from '../store/AppContext';
 import { ring } from './BatchDetailsPage';
+import { Typing } from '../components/Live';
 
 const payBadge = (s: string) => `badge ${s === 'PAID' ? 'b-green' : s === 'FAILED' ? 'b-red' : 'b-amber'}`;
 
@@ -72,6 +73,7 @@ export const RedeemPointsPage: React.FC = () => {
           <form id="redeem" className="space-y-3" onSubmit={submit}>
             <Field label={`Points (${min} to ${points})`}><input type="number" className="field" min={min} max={points} step={1} value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
             <Field label="UPI ID"><input className="field" placeholder="name@bank" value={upi} onChange={(e) => setUpi(e.target.value)} /></Field>
+            <Typing value={upi} ok={isUpi(upi)} good="The format is right. Check it once more: points are paid here" hint="Looks like name@bank" />
             <p>You will receive: <strong>Rs {value(amount || 0)}</strong></p>
           </form>
         </Modal>

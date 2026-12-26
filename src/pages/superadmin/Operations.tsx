@@ -2,13 +2,14 @@ import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ReevaluationList } from '../../components/Reevaluation';
 import { useRefresh } from '../../components/dashboard';
-import { ColumnsMenu, DataTable, ExportMenu, Pager, useColumns, useDateFilter, usePager } from '../../components/table';
+import { ColumnsMenu, DataTable, ExportMenu, useCsv, Pager, useColumns, useDateFilter, usePager } from '../../components/table';
 import type { Column } from '../../components/table';
 import { Empty, Icon, PageHead, Select } from '../../components/ui';
 import { dmy, findPerson, fullName, isDuplicate, STATUS_COLOR, surveyKind, surveyStatus, SURVEY_STATUSES, surveyTitle } from '../../data/model';
 import type { SurveyStatus } from '../../data/model';
 import type { Survey } from '../../data/types';
 import { useApp } from '../../store/AppContext';
+import { SelectionBar, Skeleton, useSelection } from '../../components/Live';
 
 const SurveyMap = lazy(() => import('../../components/SurveyMap'));
 type Row = Survey & { status: SurveyStatus; surveyor: string };
@@ -48,6 +49,8 @@ export const SurveysPage: React.FC = () => {
   const q = query.trim().toLowerCase();
   const rows = all.filter((r) => (status === 'All' || r.status === status) && (!type || r.type === type) && (!dup || r.duplicate === dup) && dates.test(r.createdAt) && [r.surveyor, surveyKind(r), surveyTitle(r), r.tags.join(' '), r.id, r.batchId, r.shop?.pin ?? '', r.region].some((t) => t.toLowerCase().includes(q)));
   const pager = usePager(rows);
+  const selection = useSelection(rows);
+  const csv = useCsv('surveys', columns.shown);
   const key = rows.map((r) => `${r.id}${r.status}${r.duplicate}`).join();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const points = useMemo(() => rows.map((r) => ({ id: r.id, lat: r.lat, lng: r.lng, color: STATUS_COLOR[r.status], ring: isDuplicate(r), label: `${surveyTitle(r)} - ${surveyKind(r)} (${r.status})` })), [key]);
@@ -78,10 +81,13 @@ export const SurveysPage: React.FC = () => {
             <Suspense fallback={<div className="h-[440px]">Loading map...</div>}><SurveyMap points={points} /></Suspense>
             <p className="muted mt-2 text-sm">Only surveys saved to the server appear here. Unsynced drafts and partly filled forms on a phone are not visible to Super Admin.</p>
           </div>
-        ) : loading ? <Empty icon="arrow-repeat" title="Loading surveys" text="Fetching survey records." /> : (
+        ) : loading ? <Skeleton label="Loading surveys" /> : (
           <>
-            <DataTable columns={columns.shown} rows={pager.rows} empty={<Empty title="No surveys found" text="Try clearing search, date, or duplicate filters." />} actions={(r) => <button type="button" className="btn btn-primary btn-icon" aria-label={`Open ${r.id}`} onClick={() => navigate(`/batches/${r.batchId}`)}><Icon name="search" /></button>} />
+            <DataTable select={selection} columns={columns.shown} rows={pager.rows} empty={<Empty title="No surveys found" text="Try clearing search, date, or duplicate filters." />} actions={(r) => <button type="button" className="btn btn-primary btn-icon" aria-label={`Open ${r.id}`} onClick={() => navigate(`/batches/${r.batchId}`)}><Icon name="search" /></button>} />
             <Pager pager={pager} />
+            <SelectionBar selection={selection} name={(id) => { const r = rows.find((x) => x.id === id); return r ? surveyTitle(r) : id; }} one={(id) => <button type="button" onClick={() => { const r = rows.find((x) => x.id === id); if (r) navigate(`/batches/${r.batchId}?survey=${id}`); }}><Icon name="search" /> Open</button>}>
+              <button type="button" onClick={() => csv(rows.filter((r) => selection.has(r.id)), 'selected')}><Icon name="cloud-download" /> Export</button>
+            </SelectionBar>
           </>
         )}
       </div>

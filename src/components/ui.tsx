@@ -112,7 +112,7 @@ export const Info: React.FC<{ title: string; text: string; onClose: () => void }
 );
 
 export const Empty: React.FC<{ title: string; text?: string; icon?: string }> = ({ title, text, icon = 'inbox' }) => (
-  <div className="flex items-start gap-3 rounded-md px-3 py-2.5" style={{ background: 'var(--surface-2)', border: '1px solid var(--line)' }}>
+  <div key={title} className="empty flex items-start gap-3 rounded-md px-3 py-2.5" style={{ background: 'var(--surface-2)', border: '1px solid var(--line)' }}>
     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded" style={{ background: 'var(--tint-strong)', color: 'var(--accent)' }}>
       <Icon name={icon} />
     </span>

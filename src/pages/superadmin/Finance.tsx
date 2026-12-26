@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ColumnsMenu, DataTable, DateFilter, ExportMenu, Pager, useColumns, useDateFilter, usePager } from '../../components/table';
+import { ColumnsMenu, DataTable, DateFilter, ExportMenu, useCsv, Pager, useColumns, useDateFilter, usePager } from '../../components/table';
 import type { Column } from '../../components/table';
 import { Field, FileField, Icon, Modal, Select } from '../../components/ui';
 import { QrCode } from '../../components/QrCode';
@@ -11,6 +11,7 @@ import type { Payment, PersonRole, RewardSettings } from '../../data/types';
 import { useApp } from '../../store/AppContext';
 import { ring } from '../BatchDetailsPage';
 import { payBadge } from '../RewardsPages';
+import { SelectionBar, Typing, useSelection } from '../../components/Live';
 
 type Row = Payment & { name: string };
 const COLUMNS: Column<Row>[] = [
@@ -33,7 +34,7 @@ const PaymentModal: React.FC<{ row: Row; onClose: () => void }> = ({ row, onClos
   const pending = row.status === 'REQUESTED';
   const problem = pending ? upiProblem(row, findPerson(db, row.userId)) : '';
   const used = UTR.test(utr) ? utrUsedBy(db, utr, row.id) : undefined;
-  const utrError = used ? `Already used for ${used.id}. Each payment has its own UTR.` : utr && !UTR.test(utr) ? 'A UTR has 12 digits.' : '';
+  const utrError = used ? `Already used for ${used.id}. Each payment has its own UTR.` : utr.length > 12 ? 'A UTR has 12 digits.' : '';
   const ready = !problem && UTR.test(utr) && !used && !!proof;
   const approve = () => {
     act((d) => { const x = findPerson(d, row.userId); if (x) Object.assign(x, { upi: row.upi, upiStatus: 'APPROVED', updatedAt: nowIso() }); }, { module: 'users', action: 'UPI approved', details: `${row.userId}: ${row.upi}` });
@@ -73,7 +74,7 @@ const PaymentModal: React.FC<{ row: Row; onClose: () => void }> = ({ row, onClos
             </div>
           )}
           <p className="muted">This portal does not send money. After you pay, record it here.</p>
-          <div><Field label="UTR (12-digit bank reference)"><input className="field" inputMode="numeric" autoComplete="off" aria-invalid={!!utrError} aria-describedby="utr-error" value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ''))} /></Field><p id="utr-error" role="status" className="mt-1 text-sm" style={{ color: 'var(--danger)' }}>{utrError}</p></div>
+          <div><Field label="UTR (12-digit bank reference)"><input className="field" inputMode="numeric" autoComplete="off" aria-invalid={!!utrError} aria-describedby="utr-error" value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ''))} /></Field><Typing id="utr-error" value={utr} ok={UTR.test(utr) && !used} good="12 digits, not used before" hint={utr ? `${utr.length} of 12 digits. A UTR has 12 digits.` : 'Shown in your UPI app after you pay'} bad={utrError} /></div>
           <Field label="Transaction Proof"><FileField onData={setProof} /></Field><Field label="Note (required if failed)"><input className="field" value={note} onChange={(e) => setNote(e.target.value)} /></Field></div>
       ) : row.proof && (
         <div className="mt-4"><h3 className="mb-2 text-lg font-medium">Transaction Proof</h3><div className="card inline-block p-4 text-center"><img src={row.proof} alt="Transaction proof" className="mx-auto max-h-56" /><button type="button" className="btn btn-sm btn-outline mt-2" onClick={() => setFull(true)}>View Full Size</button></div></div>
@@ -93,6 +94,8 @@ export const PaymentsPage: React.FC = () => {
   const all: Row[] = db.payments.map((p) => ({ ...p, name: fullName(findPerson(db, p.userId)) }));
   const rows = all.filter((r) => (!status || r.status === status) && dates.test(r.createdAt) && `${r.name} ${r.id} ${r.userId} ${r.upi} ${r.utr}`.toLowerCase().includes(query.trim().toLowerCase()));
   const pager = usePager(rows);
+  const selection = useSelection(rows);
+  const csv = useCsv('payments', columns.shown);
   const current = all.find((r) => r.id === open);
   return (
     <div className="page-wide !px-4 sm:!px-6">
@@ -100,8 +103,11 @@ export const PaymentsPage: React.FC = () => {
       <div className="panel">
         <div className="mb-4 flex flex-wrap items-center gap-2.5"><input className="field min-w-[14rem] !w-auto flex-1 shadow-md" aria-label="Search payments" placeholder="Search payments" value={query} onChange={(e) => setQuery(e.target.value)} /><Select aria-label="Payment status" className="!w-52" value={status} onChange={setStatus} options={[['', 'All payment statuses'], ['REQUESTED', 'Requested'], ['PAID', 'Paid'], ['FAILED', 'Failed']]} /><DateFilter filter={dates} label="Request date" /></div>
         <div className="mb-4 flex gap-2"><ColumnsMenu columns={columns} /><ExportMenu name="payments" columns={columns.shown} page={pager.rows} all={rows} /></div>
-        <div className="card p-3"><DataTable columns={columns.shown} rows={pager.rows} actions={(r) => <button type="button" className="btn btn-primary btn-icon" aria-label={`Open ${r.id}`} onClick={() => setOpen(r.id)}><Icon name="search" /></button>} /><Pager pager={pager} /></div>
+        <div className="card p-3"><DataTable select={selection} columns={columns.shown} rows={pager.rows} actions={(r) => <button type="button" className="btn btn-primary btn-icon" aria-label={`Open ${r.id}`} onClick={() => setOpen(r.id)}><Icon name="search" /></button>} /><Pager pager={pager} /></div>
       </div>
+      <SelectionBar selection={selection} name={(id) => { const r = rows.find((x) => x.id === id); return r ? `${r.name}, Rs ${r.amount}` : id; }} one={(id) => <button type="button" onClick={() => setOpen(id)}><Icon name="search" /> Open</button>}>
+          <button type="button" onClick={() => csv(rows.filter((r) => selection.has(r.id)), 'selected')}><Icon name="cloud-download" /> Export</button>
+        </SelectionBar>
       {current && <PaymentModal row={current} onClose={() => setOpen('')} />}
     </div>
   );

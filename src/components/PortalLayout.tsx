@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { us, wallet } from '../data/model';
 import { menuFor, pagesFor } from '../nav';
 import type { NavGroup } from '../nav';
 import { useApp, useUser } from '../store/AppContext';
+import { Swipe } from './Live';
 import { Caps, Keyboard } from './Keyboard';
 import { Logo } from './Logo';
 import { usePopup } from './table';
@@ -61,14 +63,22 @@ const Bell: React.FC = () => {
             <button type="button" className="px-2 disabled:opacity-40" title="Mark all as read" aria-label="Mark all as read" disabled={!unread} onClick={() => act((d) => d.bell.forEach((b) => { if (ids.has(b.id)) b.read = true; }))}><Icon name="check2-all" /></button>
             <button type="button" className="px-2 disabled:opacity-40" title="Clear notifications" aria-label="Clear notifications" disabled={!mine.length} onClick={() => act((d) => { d.bell = d.bell.filter((b) => !ids.has(b.id)); })}><Icon name="trash" /></button>
           </div>
-          {mine.length === 0 && <p className="rule muted px-4 py-3">No notifications.</p>}
-          {mine.map((b) => (
-            <button key={b.id} type="button" className="rule block w-full px-4 py-2 text-left hover:bg-[var(--tint-strong)]" onClick={() => act((d) => { const x = d.bell.find((i) => i.id === b.id); if (x) x.read = true; })}>
-              <span className="block font-medium">{b.title}</span>
-              <span className="muted block text-sm">{b.text}</span>
-              <span className="muted block text-sm">{us(b.at)}</span>
-            </button>
-          ))}
+          <AnimatePresence initial={false}>
+            {mine.map((b) => {
+              const read = () => act((d) => { const x = d.bell.find((i) => i.id === b.id); if (x) x.read = true; });
+              const drop = () => act((d) => { d.bell = d.bell.filter((x) => x.id !== b.id); });
+              return (
+                <Swipe key={b.id} left="Clear" right="Read" onLeft={drop} onRight={read}>
+                  <button type="button" data-unread={!b.read || undefined} aria-description="Press Delete to clear this notification" className="bell-row rule block w-full px-4 py-2 text-left" onKeyDown={(e) => { if (e.key !== 'Delete') return; const next = e.currentTarget.closest('.swipe')?.nextElementSibling?.querySelector('button') ?? ref.current?.querySelector('button'); drop(); next?.focus(); }} onClick={read}>
+                    <span className="block font-medium">{b.title}</span>
+                    <span className="muted block text-sm">{b.text}</span>
+                    <span className="muted block text-sm">{us(b.at)}</span>
+                  </button>
+                </Swipe>
+              );
+            })}
+          </AnimatePresence>
+          {mine.length === 0 && <p className="empty rule muted flex items-center gap-2 px-4 py-3"><Icon name="bell-slash" /> No notifications.</p>}
         </div>
       )}
     </div>

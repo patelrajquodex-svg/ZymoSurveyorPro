@@ -11,6 +11,7 @@ import { Confirm, Empty, Icon, PageHead } from '../components/ui';
 import { batchInfo, dmy } from '../data/model';
 import type { Batch } from '../data/types';
 import { useApp, useUser } from '../store/AppContext';
+import { Skeleton } from '../components/Live';
 
 type Row = Batch & { info: ReturnType<typeof batchInfo> };
 
@@ -156,8 +157,8 @@ export const BatchesPage: React.FC = () => {
               <span className="muted mx-auto hidden text-sm font-medium sm:inline">{list.length} results</span>
               <button type="button" className="btn btn-outline btn-icon" aria-label="Refresh batches" onClick={refresh}><Icon name="arrow-clockwise" /></button>
             </div>
-            <div className="flex-1 space-y-2 overflow-y-auto p-3">
-              {loading ? <Empty icon="arrow-repeat" title="Loading batches" text="Fetching review queue." /> : list.length === 0 ? <Empty title="No matching batches" text="Change the tab or search text." /> : list.map((r) => {
+            <div className="flex-1 space-y-2 overflow-y-auto p-3" data-elastic="">
+              {loading ? <Skeleton label="Loading batches" /> : list.length === 0 ? <Empty title="No matching batches" text="Change the tab or search text." /> : list.map((r) => {
                 const { info } = r;
                 const ready = !isSuper && mineActive(r) && info.pending === 0;
                 return (

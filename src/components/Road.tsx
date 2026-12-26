@@ -18,16 +18,16 @@ export const Stone: React.FC<{ state: StoneState; className?: string }> = ({ sta
 const STAGES: Batch['stage'][] = ['PENDING', 'SUBMITTED FOR APPROVAL', 'VALIDATOR REVIEW COMPLETED', 'BATCH REVIEW COMPLETED', 'REWARD CREDITED'];
 
 /** One batch on its way from the surveyor to the reward. */
-export const BatchRoute: React.FC<{ batch: Batch; info: ReturnType<typeof batchInfo> }> = ({ batch, info }) => {
+export const BatchRoute: React.FC<{ batch: Batch; info: ReturnType<typeof batchInfo>; /** Draws itself from the surveyor on when it opens. */ drawn?: boolean }> = ({ batch, info, drawn }) => {
   const at = STAGES.indexOf(batch.stage);
   const checked = at === 1 ? info.total - info.validatorPending : at === 2 ? info.total - info.adminPending : 0;
   const steps: [role: string, who: string][] = [['Surveyor', info.surveyor], ['Validator', info.validator], ['Admin', info.admin], ['Reward', at === 4 ? 'Credited' : at === 3 ? 'Awaiting credit' : 'Not yet']];
   return (
-    <span className="route" role="img" aria-label={`Stage: ${info.workflow}. ${steps.map(([r, w]) => `${r}: ${w}`).join(', ')}`}>
+    <span className={`route ${drawn ? 'drawn' : ''}`} role="img" aria-label={`Stage: ${info.workflow}. ${steps.map(([r, w]) => `${r}: ${w}`).join(', ')}`}>
       {steps.map(([role, who], i) => {
         const fill = i < at ? 1 : i === at && info.total ? checked / info.total : 0;
         return (
-          <span key={role} className="route-step" style={{ '--fill': fill } as React.CSSProperties}>
+          <span key={role} className="route-step" data-full={fill === 1 || undefined} data-next={(i === at + 1 && info.total > 0 && at > 0 && checked === info.total) || undefined} style={{ '--fill': fill, '--i': i } as React.CSSProperties}>
             <Stone state={i < at ? 'done' : i === at ? 'now' : 'next'} />
             <span className="route-role">{role}</span>
             <span className="route-who">{who}</span>

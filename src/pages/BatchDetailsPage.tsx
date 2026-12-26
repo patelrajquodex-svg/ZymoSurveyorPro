@@ -219,7 +219,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
           {isSuper && batch.state === 'live' && batch.stage === 'BATCH REVIEW COMPLETED' && <button type="button" className="btn btn-primary" onClick={() => setDialog('credit')}>Credit Rewards</button>}
         </div>
       </div>
-      <div className="card my-4 px-5 pb-4 pt-3"><p className="muted flex flex-wrap gap-6 text-sm"><span>{info.total} surveys</span><span>{info.pending} pending</span><span>{info.workflow}</span></p><BatchRoute batch={batch} info={info} /></div>
+      <div className="card my-4 px-5 pb-4 pt-3"><p className="muted flex flex-wrap gap-6 text-sm"><span>{info.total} surveys</span><span>{info.pending} pending</span><span>{info.workflow}</span></p><BatchRoute drawn batch={batch} info={info} /></div>
       <ReviewKeys keys={[
         { keys: 'j', label: 'Next survey (or →)', run: index >= 0 && index < list.length - 1 ? () => setSelected(list[index + 1].id) : undefined },
         { keys: 'k', label: 'Previous survey (or ←)', run: index > 0 ? () => setSelected(list[index - 1].id) : undefined },
@@ -236,7 +236,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
         <div className="flex min-h-0 flex-col" style={{ borderRight: '1px solid var(--line)' }}>
           <div className="relative p-3"><Icon name="search" className="muted absolute left-6 top-[1.2rem]" /><input className="field !pl-9" aria-label="Search surveys" placeholder="Search surveys" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
           <div className="tabs px-1">{['All', 'Pending', 'Reviewed', 'Priority'].map((t) => <button key={t} type="button" aria-pressed={tab === t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => { cue('tab'); setTab(t); }}>{t}</button>)}<TabLine on={tab} /></div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto" data-elastic="">
             {list.length === 0 && <Empty title="No matching surveys" />}
             {list.map((s) => (
               <button key={s.id} type="button" onClick={() => setSelected(s.id)} className="block w-full px-4 py-3 text-left" style={{ borderBottom: '1px solid var(--line)', borderLeft: `3px solid ${s === survey ? 'var(--accent)' : 'transparent'}`, background: s === survey ? 'var(--tint-strong)' : undefined }}>
@@ -268,7 +268,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
             </div>
             {canReview && !isClassified(survey) && <p id="approve-hint" className="need">Add the region and types under Reviewer Classification to approve this survey <button type="button" className="need-key" onClick={() => document.querySelector<HTMLElement>('[data-classify]')?.click()}>Classify <kbd aria-hidden="true">C</kbd></button></p>}
             {canReview && isClassified(survey) && needsListing && <p id="approve-hint" className="need">{shopList ? <>Say whether this is a listed shop to approve this survey <button type="button" className="need-key" onClick={() => document.querySelector('[data-shop-check]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>Compare</button></> : 'Comparing with the shop list'}</p>}
-            <div className="relative min-h-0 flex-1 overflow-y-auto p-5" key={survey.id}>
+            <div className="relative min-h-0 flex-1 overflow-y-auto p-5" data-elastic="" key={survey.id}>
               {isRejected(survey) ? <Stamp decision="Rejected" by={`by ${survey.admin === 'Rejected' ? 'Admin' : 'Validator'}`} fresh={stamped === survey.id} /> : survey.validator === 'Approved' && <Stamp decision="Approved" by={`by ${survey.admin === 'Approved' ? 'Admin' : 'Validator'}`} fresh={stamped === survey.id} />}
               <div className="mb-3 flex gap-1.5"><span className={decisionBadge(survey.validator)}>Validator: {survey.validator}</span><span className={decisionBadge(survey.admin)}>Admin: {survey.admin}</span></div>
               <SurveyDetails survey={survey} editable={canReview} />

@@ -6,9 +6,11 @@ import '@fontsource-variable/azeret-mono/wght.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import './index.css';
 import App from './App.tsx';
+import { watchElastic } from './components/Live';
 import { spinOnRefresh } from './feel';
 
 document.addEventListener('click', spinOnRefresh);
+watchElastic();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

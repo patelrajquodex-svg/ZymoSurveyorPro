@@ -2,16 +2,20 @@
 // awesome-ui-interactions (stamp, code entry), microinteractions.dev (hold to confirm, tab line),
 // uselayouts (save label, switch, gliding tab) and Foley (sounds, in feel.ts).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { cue, isMuted, setMuted } from '../feel';
 import { useApp } from '../store/AppContext';
+import { burst } from './Live';
 import { Icon } from './ui';
 
 /** The rubber stamp on a decided survey. It lands only when the decision was made just now. */
-export const Stamp: React.FC<{ decision: 'Approved' | 'Rejected'; by: string; fresh: boolean }> = ({ decision, by, fresh }) => (
-  <span className={`stamp ${decision === 'Rejected' ? 'bad' : ''} ${fresh ? 'land' : ''}`} aria-hidden="true">{decision}<small>{by}</small></span>
-);
+export const Stamp: React.FC<{ decision: 'Approved' | 'Rejected'; by: string; fresh: boolean }> = ({ decision, by, fresh }) => {
+  const mark = useRef<HTMLSpanElement>(null);
+  useEffect(() => { if (fresh && decision === 'Approved') burst(mark.current, 190); }, [fresh, decision]);
+  return <span ref={mark} className={`stamp ${decision === 'Rejected' ? 'bad' : ''} ${fresh ? 'land' : ''}`} aria-hidden="true">{decision}<small>{by}</small></span>;
+};
 
 const HOLD = 1200;
 /** Runs the action only after an unbroken press, for steps that pay somebody. Releasing, leaving or Escape cancels. */
@@ -19,11 +23,13 @@ export const HoldButton: React.FC<{ label: string; disabled?: boolean; onDone: (
   const [holding, setHolding] = useState(false);
   const timer = useRef(0);
   const key = useRef('');
+  const button = useRef<HTMLButtonElement>(null);
+  const done = () => { navigator.vibrate?.(14); burst(button.current); onDone(); };
   const stop = () => { clearTimeout(timer.current); timer.current = 0; key.current = ''; setHolding(false); };
   const start = () => {
     if (disabled || timer.current) return;
     setHolding(true);
-    timer.current = window.setTimeout(() => { stop(); onDone(); }, HOLD);
+    timer.current = window.setTimeout(() => { stop(); done(); }, HOLD);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   const inside = (e: React.PointerEvent<HTMLElement>) => {
@@ -33,6 +39,7 @@ export const HoldButton: React.FC<{ label: string; disabled?: boolean; onDone: (
   return (
     <span className="inline-flex flex-col items-center">
       <button
+        ref={button}
         type="button"
         className="btn btn-primary hold"
         disabled={disabled}
@@ -52,7 +59,7 @@ export const HoldButton: React.FC<{ label: string; disabled?: boolean; onDone: (
         }}
         onKeyUp={(e) => { if (e.key === ' ') e.preventDefault(); if (e.key === key.current) stop(); }}
         // Assistive tools press without a pointer or a key. The dialog around this button has already asked them once.
-        onClick={(e) => { if (e.detail === 0 && !timer.current && !disabled) onDone(); }}
+        onClick={(e) => { if (e.detail === 0 && !timer.current && !disabled) done(); }}
       >
         <span aria-hidden="true">Hold to {label.toLowerCase()}</span>
         <span aria-hidden="true" data-hold="" className="hold-fill">Hold to {label.toLowerCase()}</span>
@@ -115,12 +122,25 @@ export const SaveLabel: React.FC<{ idle: string; count: number }> = ({ idle, cou
   );
 };
 
+/** The new theme opens as a circle from the switch. Browsers without view transitions change at once. */
+const reveal = (from: Element, change: () => void) => {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  const r = from.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.documentElement.classList.add('theming');
+  const t = document.startViewTransition(() => flushSync(change));
+  t.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 520, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' })).catch(() => { /* a second press skipped it */ });
+  void t.finished.finally(() => document.documentElement.classList.remove('theming'));
+};
+
 /** A physical day and night switch with a ridged knob. */
 export const ThemeSwitch: React.FC = () => {
   const { theme, toggleTheme } = useApp();
   const label = `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`;
   return (
-    <button type="button" className="switch" data-on={theme === 'dark' || undefined} title={label} aria-label={label} onClick={() => { cue('flip'); toggleTheme(); }}>
+    <button type="button" className="switch" data-on={theme === 'dark' || undefined} title={label} aria-label={label} onClick={(e) => { cue('flip'); reveal(e.currentTarget, toggleTheme); }}>
       <Icon name="sun" /><Icon name="moon" />
       <span className="switch-knob" />
     </button>

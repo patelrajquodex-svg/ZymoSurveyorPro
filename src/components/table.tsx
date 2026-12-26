@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { inRange } from '../data/model';
 import { useApp } from '../store/AppContext';
+import type { Selection } from './Live';
 import { Icon } from './ui';
 
 export interface Column<T> {
@@ -93,8 +94,8 @@ const csvCell = (value: string | number) => {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
-export function ExportMenu<T>({ name, columns, page, all }: { name: string; columns: Column<T>[]; page: T[]; all: T[] }) {
-  const { open, setOpen, ref } = usePopup();
+/** Saves rows as a CSV file that opens in Excel. */
+export function useCsv<T>(name: string, columns: Column<T>[]) {
   const { toast } = useApp();
   const save = (rows: T[], kind: string) => {
     const lines = [columns.map((c) => csvCell(c.label)), ...rows.map((r) => columns.map((c) => csvCell(c.text(r))))];
@@ -104,9 +105,15 @@ export function ExportMenu<T>({ name, columns, page, all }: { name: string; colu
     a.download = `${name}_${kind}_${Date.now()}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setOpen(false);
     toast('Export downloaded.');
   };
+  return save;
+}
+
+export function ExportMenu<T>({ name, columns, page, all }: { name: string; columns: Column<T>[]; page: T[]; all: T[] }) {
+  const { open, setOpen, ref } = usePopup();
+  const write = useCsv(name, columns);
+  const save = (rows: T[], kind: string) => { write(rows, kind); setOpen(false); };
   return (
     <div className="relative" ref={ref}>
       <button type="button" className="btn btn-primary" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -190,19 +197,23 @@ export const DateFilter: React.FC<{ filter: ReturnType<typeof useDateFilter>; la
 
 const isId = (v: string | number) => typeof v === 'string' && /^(BT|SV|TK|TR|AD|VD|SD)-[A-Z0-9]+$/.test(v);
 
-export function DataTable<T extends { id: string }>({ columns, rows, actions, empty }: { columns: Column<T>[]; rows: T[]; actions?: (row: T) => React.ReactNode; empty?: React.ReactNode }) {
+export function DataTable<T extends { id: string }>({ columns, rows, actions, empty, select }: { columns: Column<T>[]; rows: T[]; select?: Selection; actions?: (row: T) => React.ReactNode; empty?: React.ReactNode }) {
+  const page = rows.map((r) => r.id);
+  const some = page.filter((id) => select?.has(id)).length;
   return (
     <div className="table-wrap">
       <table className="table">
         <thead>
           <tr>
+            {select && <th className="!w-10 !pr-0"><input type="checkbox" aria-label="Select all rows on this page" checked={some > 0 && some === page.length} ref={(el) => { if (el) el.indeterminate = some > 0 && some < page.length; }} onChange={() => select.all(page)} /></th>}
             {columns.map((c) => <th key={c.key}>{c.label}</th>)}
             {actions && <th>Actions</th>}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id}>
+            <tr key={r.id} data-picked={select?.has(r.id) || undefined}>
+              {select && <td className="!pr-0"><input type="checkbox" aria-label={`Select ${r.id}`} checked={select.has(r.id)} onChange={(e) => select.pick(r.id, page, (e.nativeEvent as MouseEvent).shiftKey)} /></td>}
               {columns.map((c) => <td key={c.key}>{c.cell ? c.cell(r) : isId(c.text(r)) ? <span className="id">{c.text(r)}</span> : c.text(r)}</td>)}
               {actions && <td><div className="flex gap-2">{actions(r)}</div></td>}
             </tr>

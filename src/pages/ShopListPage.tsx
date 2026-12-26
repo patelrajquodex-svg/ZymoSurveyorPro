@@ -147,7 +147,7 @@ const ShopListPage: React.FC = () => {
       <div data-own-keys="" className="card grid overflow-hidden lg:h-[calc(100vh-270px)] lg:min-h-[520px] lg:grid-cols-[340px_minmax(0,1fr)]">
         <ShopKeys next={index >= 0 && index < shown.length - 1 ? () => move(1) : undefined} back={index > 0 ? () => move(-1) : undefined} />
         <div className="flex min-h-0 flex-col" style={{ borderRight: '1px solid var(--line)' }}>
-          <div className="max-h-[320px] min-h-0 flex-1 overflow-y-auto lg:max-h-none">
+          <div className="max-h-[320px] min-h-0 flex-1 overflow-y-auto lg:max-h-none" data-elastic="">
             {shown.length === 0 && <Empty title="No shops here" text="Try another tab or fewer filters." />}
             {shown.map((s) => {
               const x = corrected(s, shopChecks[s.id]);
@@ -169,7 +169,7 @@ const ShopListPage: React.FC = () => {
               <div className="min-w-0"><p className="muted text-sm">{KINDS[shop.kind]} in {shop.area}</p><h2 className="break-words text-lg font-medium">{shop.name}</h2></div>
               <span className={`badge ${BADGE[check.status]}`}>{STATUS[check.status]}</span>
             </div>
-            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5" key={raw.id}>
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5" data-elastic="" key={raw.id}>
               <section>
                 <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Mandatory details</h3>{!isSuper && <button type="button" className="btn btn-sm btn-outline" onClick={() => setDialog('edit')}><Icon name="pencil" /> Edit details</button>}</div>
                 <ul className="mt-1">{checks.map((f) => <FieldLine key={f.key} f={f} onEdit={isSuper ? undefined : () => setDialog('edit')} onConfirm={isSuper ? undefined : () => save({ confirmed: [...check.confirmed, f.key] }, 'Detail confirmed', `${f.label} confirmed.`)} />)}</ul>

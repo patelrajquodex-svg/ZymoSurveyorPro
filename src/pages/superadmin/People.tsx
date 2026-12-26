@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ColumnsMenu, DataTable, DateFilter, ExportMenu, MiniPager, Pager, useColumns, useDateFilter, usePager } from '../../components/table';
+import { ColumnsMenu, DataTable, DateFilter, ExportMenu, useCsv, MiniPager, Pager, useColumns, useDateFilter, usePager } from '../../components/table';
 import type { Column } from '../../components/table';
 import { RefreshButton } from '../../components/dashboard';
 import { Confirm, Empty, Field, Icon, Info, Modal, PageHead, Select } from '../../components/ui';
@@ -8,6 +8,7 @@ import { SaveLabel } from '../../components/Touch';
 import { dmy, findPerson, fullName, nowIso, us } from '../../data/model';
 import type { Person, PersonRole } from '../../data/types';
 import { useApp, useUser } from '../../store/AppContext';
+import { SelectionBar, Typing, useSelection } from '../../components/Live';
 
 const PATH: Record<PersonRole, string> = { Admin: 'admin', Validator: 'validators', Surveyor: 'surveyors' };
 const PREFIX: Record<string, string> = { Admin: 'AD', Validator: 'VD' };
@@ -54,8 +55,9 @@ const AddModal: React.FC<{ role: 'Admin' | 'Validator'; onClose: () => void }> =
         <Field label="First Name"><input className="field" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value })} /></Field>
         <Field label="Last Name"><input className="field" value={f.last} onChange={(e) => setF({ ...f, last: e.target.value })} /></Field>
         <Field label="Email"><input type="email" className="field" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-        {taken && <p className="text-sm text-[var(--danger)]">This email already belongs to another account.</p>}
+        <Typing value={f.email} ok={validEmail(f.email.trim()) && !taken} good="This email is free to use" hint="Looks like name@company.com" bad={taken ? 'This email already belongs to another account.' : ''} />
         <Field label="Mobile (10 digits)"><input className="field" inputMode="numeric" value={f.mobile} onChange={(e) => setF({ ...f, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })} /></Field>
+        <Typing value={f.mobile} ok={validMobile(f.mobile)} good="Number complete" hint={f.mobile ? `${f.mobile.length} of 10 digits` : 'Digits only'} />
         <p className="muted text-sm">A password can be set once the backend is connected.</p>
       </form>
     </Modal>
@@ -86,6 +88,8 @@ export const PeoplePage: React.FC<{ role: PersonRole }> = ({ role }) => {
     setUpi(null);
   };
   const plural = `${role.toLowerCase()}s`;
+  const selection = useSelection(rows);
+  const csv = useCsv(plural, columns.shown);
   return (
     <div className="page-wide !px-4 sm:!px-6">
       <h1 className="sr-only">{role === 'Admin' ? 'Admins' : `${role}s`}</h1>
@@ -95,13 +99,16 @@ export const PeoplePage: React.FC<{ role: PersonRole }> = ({ role }) => {
           <DateFilter filter={dates} />
           <span className="ml-auto flex flex-wrap gap-2"><ColumnsMenu columns={columns} /><ExportMenu name={plural} columns={columns.shown} page={pager.rows} all={rows} />{!surveyor && <button type="button" className="btn btn-primary" onClick={() => setAdd(true)}>Add {role}</button>}</span>
         </div>
-        <DataTable columns={columns.shown} rows={pager.rows} actions={(p) => (
+        <DataTable select={selection} columns={columns.shown} rows={pager.rows} actions={(p) => (
           <>
             <Link to={`/users/${PATH[role]}/${p.id}`} className="btn btn-sm btn-light !py-1 !text-[var(--accent)]">View</Link>
             {surveyor ? p.upiStatus === 'PENDING' && <button type="button" className="btn btn-sm btn-primary !py-1" onClick={() => setUpi(p)}>Review UPI</button> : <button type="button" className={`btn btn-sm btn-light !py-1 ${p.active ? '!text-[var(--danger)]' : ''}`} onClick={() => setToggle(p)}>{p.active ? 'Deactivate' : 'Activate'}</button>}
           </>
         )} />
         <Pager pager={pager} />
+        <SelectionBar selection={selection} name={(id) => { const r = rows.find((x) => x.id === id); return r ? fullName(r) : id; }} one={(id) => <Link to={`/users/${PATH[role]}/${id}`}><Icon name="person" /> View</Link>}>
+          <button type="button" onClick={() => csv(rows.filter((r) => selection.has(r.id)), 'selected')}><Icon name="cloud-download" /> Export</button>
+        </SelectionBar>
       </div>
       {add && !surveyor && <AddModal role={role} onClose={() => setAdd(false)} />}
       {toggle && <Confirm danger={toggle.active} text={toggle.active ? `Deactivate ${fullName(toggle)}? They will not be able to sign in.` : `Activate ${fullName(toggle)}?`} yes={toggle.active ? 'Deactivate' : 'Activate'} onYes={() => setStatus(toggle)} onClose={() => setToggle(null)} />}

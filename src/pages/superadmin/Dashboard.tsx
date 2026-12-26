@@ -9,6 +9,7 @@ import { batchInfo, findPerson, fullName, nowIso, surveyStatus, SURVEY_STATUSES,
 import { REFERENCE_NOW } from '../../data/seed';
 import { SERVICES } from './serviceStatus';
 import { useApp } from '../../store/AppContext';
+import { Skeleton } from '../../components/Live';
 
 const METRICS = ['Total surveys', 'Verified surveys', 'Pending review', 'Rejected surveys', 'New surveyors (financial year)', 'Success rate', 'Cash rewards', 'Point rewards'];
 const PANELS = ['Top regions', 'Top surveyors', 'Rejection reasons', 'Pending work queue', 'System health'];
@@ -112,7 +113,7 @@ export const SuperAdminDashboard: React.FC = () => {
           <div><h2 className="text-xl font-medium">Survey analytics</h2><p className="muted text-sm">{nice(days[0].date)} - {nice(end)} / IST</p></div>
           <div className="flex items-end gap-2"><label className="text-sm">Period<select className="field mt-1 text-base" value={period} onChange={(e) => { setPeriod(Number(e.target.value)); refresh(); }}>{[7, 30, 90].map((p) => <option key={p} value={p}>Last {p} days</option>)}</select></label><RefreshButton label="Refresh charts" onRefresh={refresh} /></div>
         </div>
-        {loading ? <p className="py-16 text-center">Loading charts...</p> : (
+        {loading ? <Skeleton kind="chart" label="Loading charts" /> : (
           <>
             <div className="grid grid-cols-2 gap-y-3 lg:grid-cols-4"><Bar label="Recorded surveys" value={within.length} to="/surveys" /><Bar label="Awaiting batch submission" value={inPeriod('Awaiting Batch Submission')} to={link('Awaiting Batch Submission')} /><Bar label="Pending review" value={inPeriod('Pending Review')} to={link('Pending Review')} /><Bar label="Verified" value={inPeriod('Verified')} to={link('Verified')} /></div>
             <div className="mt-5 grid gap-3 lg:grid-cols-3">

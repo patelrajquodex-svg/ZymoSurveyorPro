@@ -9,6 +9,7 @@ import type { Database, Ticket, TicketPriority, TicketStatus } from '../data/typ
 import { useKeys } from '../keys';
 import { useApp, useUser } from '../store/AppContext';
 import { ring } from './BatchDetailsPage';
+import { Skeleton } from '../components/Live';
 
 const CATEGORIES = ['General', 'Account and login', 'Profile', 'Surveys and batches', 'Shop duplicates', 'Rewards and wallet', 'Technical issue', 'Other'];
 const STATUSES: TicketStatus[] = ['Open', 'In progress', 'Pending', 'Resolved', 'Closed'];
@@ -225,7 +226,7 @@ export const SupportTicketsPage: React.FC = () => {
       {raise && <RaiseForm onDone={(id) => { setRaise(false); if (id) { setParams({ scope: isSuper ? 'internal' : 'mine' }); setSelected(id); } }} />}
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,2.8fr)]">
         <div className="panel space-y-2 !p-3">
-          {loading ? <Empty icon="arrow-repeat" title="Loading tickets" text="Fetching support inbox." /> : pager.rows.length === 0 ? <Empty title="No support tickets" text={scope === 'deleted' ? 'No deleted tickets match these filters.' : 'No tickets match these filters.'} /> : pager.rows.map((t) => (
+          {loading ? <Skeleton label="Loading tickets" /> : pager.rows.length === 0 ? <Empty title="No support tickets" text={scope === 'deleted' ? 'No deleted tickets match these filters.' : 'No tickets match these filters.'} /> : pager.rows.map((t) => (
             <button key={t.id} type="button" className={`row-card !border-l ${t === current ? 'on !bg-[var(--tint-strong)]' : ''}`} onClick={() => setSelected(t.id)}>
               <span className="flex justify-between gap-2"><strong className="font-semibold">{t.subject}</strong><span className={ticketBadge(t.status)}>{t.status}</span></span>
               <span className="muted block break-words text-sm">{t.id} - {t.userName} {t.staff && <span className="badge b-blue">Raised by internal staff · {t.staff}</span>} <span className="badge b-grey">Raised from {t.source}</span></span>
