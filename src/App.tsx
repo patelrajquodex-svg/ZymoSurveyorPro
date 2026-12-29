@@ -2,7 +2,9 @@ import React, { lazy, Suspense } from 'react';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import { HashRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { PortalLayout } from './components/PortalLayout';
-import { Empty, Toasts } from './components/ui';
+import { PageLoading, RouteLoading } from './components/RouteLoading';
+import { Toasts } from './components/Toasts';
+import { Empty } from './components/ui';
 import { findPerson } from './data/model';
 import { BatchDetailsPage } from './pages/BatchDetailsPage';
 import { BatchesPage } from './pages/BatchesPage';
@@ -84,7 +86,7 @@ export function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/batches" element={<BatchesPage />} />
               <Route path="/batches/:batchId" element={<BatchDetailsPage />} />
-              <Route path="/shops" element={<Allow roles={['validator', 'super_admin']}><Suspense fallback={<div className="page"><p className="muted">Loading the shop list</p></div>}><ShopListPage /></Suspense></Allow>} />
+              <Route path="/shops" element={<Allow roles={['validator', 'super_admin']}><Suspense fallback={<PageLoading />}><ShopListPage /></Suspense></Allow>} />
               <Route path="/support/tickets" element={<SupportTicketsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/reward-history" element={<Allow roles={['validator', 'admin']}><RewardHistoryPage /></Allow>} />
@@ -94,6 +96,7 @@ export function App() {
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        <RouteLoading />
         <Toasts />
       </HashRouter>
     </AppProvider></MotionConfig></LazyMotion>

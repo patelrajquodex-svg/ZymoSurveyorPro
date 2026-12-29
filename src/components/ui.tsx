@@ -1,42 +1,10 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence } from 'motion/react';
-import * as m from 'motion/react-m';
 import { useApp } from '../store/AppContext';
 
 export const Icon: React.FC<{ name: string; className?: string }> = ({ name, className = '' }) => (
   <i className={`bi bi-${name} ${className}`} aria-hidden="true" />
 );
-
-export const Toasts: React.FC = () => {
-  const { toasts, closeToast } = useApp();
-  return (
-    <div className="fixed right-4 top-3 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2" role="status">
-      <AnimatePresence initial={false}>
-      {toasts.map((t) => (
-        <m.div
-          key={t.id}
-          layout
-          initial={{ opacity: 0, y: -14, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, x: 48, transition: { duration: 0.18 } }}
-          transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-          className={`overflow-hidden rounded border shadow-lg ${t.kind === 'error' ? 'toast bad' : 'toast'}`}
-        >
-          <div className="flex items-start gap-2 px-3 py-2.5 text-[.95rem]">
-            <Icon name={t.kind === 'error' ? 'exclamation-circle-fill' : 'check-circle-fill'} />
-            <span className="flex-1">{/\. /.test(t.text) ? t.text : t.text.replace(/\.$/, '')}</span>
-            <button type="button" aria-label="Close message" onClick={() => closeToast(t.id)}>
-              <Icon name="x-lg" className="text-xs" />
-            </button>
-          </div>
-          <div className="toast-bar h-[3px]" />
-        </m.div>
-      ))}
-      </AnimatePresence>
-    </div>
-  );
-};
 
 export const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }> = ({ title, onClose, children, footer, wide }) => {
   const box = useRef<HTMLDivElement>(null);

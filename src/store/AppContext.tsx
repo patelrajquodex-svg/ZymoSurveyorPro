@@ -95,9 +95,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const id = newId('TS', 6);
       if (kind === 'error') cue('problem');
       setToasts((list) => [...list.slice(-2), { id, text, kind }]);
-      setTimeout(() => closeToast(id), 3500);
     },
-    [closeToast]
+    []
   );
 
   useLayoutEffect(() => {
