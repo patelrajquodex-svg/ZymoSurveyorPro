@@ -7,10 +7,12 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import './index.css';
 import App from './App.tsx';
 import { watchElastic } from './components/Live';
+import { watchMagnets } from './components/Motion';
 import { spinOnRefresh } from './feel';
 
 document.addEventListener('click', spinOnRefresh);
 watchElastic();
+watchMagnets();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

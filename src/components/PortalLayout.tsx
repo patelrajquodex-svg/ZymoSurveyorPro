@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { RowMenu } from './Motion';
 import { AnimatePresence } from 'motion/react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { us, wallet } from '../data/model';
@@ -43,7 +44,7 @@ const Group: React.FC<{ group: NavGroup }> = ({ group }) => {
 };
 
 const Bell: React.FC = () => {
-  const { db, act } = useApp();
+  const { db, act, toast } = useApp();
   const user = useUser();
   const { open, setOpen, ref } = usePopup();
   const mine = db.bell.filter((b) => b.to === user.role || b.to === user.id).sort((a, b) => b.at.localeCompare(a.at));
@@ -61,7 +62,7 @@ const Bell: React.FC = () => {
             <strong className="flex-1 font-semibold">Notifications</strong>
             <button type="button" className="px-2" title="Refresh notifications" aria-label="Refresh notifications" ><Icon name="arrow-repeat" /></button>
             <button type="button" className="px-2 disabled:opacity-40" title="Mark all as read" aria-label="Mark all as read" disabled={!unread} onClick={() => act((d) => d.bell.forEach((b) => { if (ids.has(b.id)) b.read = true; }))}><Icon name="check2-all" /></button>
-            <button type="button" className="px-2 disabled:opacity-40" title="Clear notifications" aria-label="Clear notifications" disabled={!mine.length} onClick={() => act((d) => { d.bell = d.bell.filter((b) => !ids.has(b.id)); })}><Icon name="trash" /></button>
+            <button type="button" className="px-2 disabled:opacity-40" title="Clear notifications" aria-label="Clear notifications" disabled={!mine.length} onClick={() => { act((d) => { d.bell = d.bell.filter((b) => !ids.has(b.id)); }); toast('Notifications cleared.', 'success', () => act((d) => { d.bell = [...mine, ...d.bell].sort((a, b) => b.at.localeCompare(a.at)); })); }}><Icon name="trash" /></button>
           </div>
           <AnimatePresence initial={false}>
             {mine.map((b) => {
@@ -141,11 +142,12 @@ export const PortalLayout: React.FC = () => {
         </div>
       </header>
       {mobile && (
-        <nav className="card grid gap-1 !rounded-none p-3 sm:grid-cols-3 xl:hidden" aria-label="Main">
+        <nav className="card unfold grid gap-1 !rounded-none p-3 sm:grid-cols-3 xl:hidden" aria-label="Main">
           {pagesFor(user.role).map(({ label, to }) => <Link key={to} to={to} onClick={() => setMobile(false)} className={`menu-item ${pathname === to ? 'on' : ''}`}>{label}</Link>)}
         </nav>
       )}
       <main><Outlet /></main>
+      <RowMenu />
       <Keyboard panel={panel} setPanel={setPanel} />
     </div>
   );

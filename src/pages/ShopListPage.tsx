@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { distance, mapsLink, useFound, useShops } from '../components/ShopMatches';
 import { MiniPager } from '../components/table';
+import { Slide } from '../components/Motion';
 import { PillPlate, Roll } from '../components/Touch';
 import { Empty, Field, Icon, Modal, PageHead, Select } from '../components/ui';
 import { dmyTime, findPerson, fullName, nowIso } from '../data/model';
@@ -144,10 +145,11 @@ const ShopListPage: React.FC = () => {
         <Select aria-label="Source" className="lg:!w-auto" value={source} onChange={pick(setSource)} options={[['', 'Scraped and found'], ['scraped', 'Scraped only'], ['found', 'Found by surveyors']]} />
         <Select aria-label="Details" className="lg:!w-auto" value={detail} onChange={pick(setDetail)} options={[['', 'Any details'], ['complete', 'All details present'], ['phone', 'Contact missing or doubtful'], ['address', 'Address missing or doubtful'], ['name', 'Name missing or doubtful'], ['type', 'Shop type missing'], ['pin', 'PIN code missing'], ['repeat', 'Listed more than once']]} />
       </div>
-      <div data-own-keys="" className="card grid overflow-hidden lg:h-[calc(100vh-270px)] lg:min-h-[520px] lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div data-own-keys="" className="card grid grid-cols-1 overflow-hidden lg:h-[calc(100vh-270px)] lg:min-h-[520px] lg:grid-cols-[340px_minmax(0,1fr)]">
         <ShopKeys next={index >= 0 && index < shown.length - 1 ? () => move(1) : undefined} back={index > 0 ? () => move(-1) : undefined} />
         <div className="flex min-h-0 flex-col" style={{ borderRight: '1px solid var(--line)' }}>
           <div className="max-h-[320px] min-h-0 flex-1 overflow-y-auto lg:max-h-none" data-elastic="">
+            <Slide at={Object.keys(STATUS).indexOf(status)} className="cascade">
             {shown.length === 0 && <Empty title="No shops here" text="Try another tab or fewer filters." />}
             {shown.map((s) => {
               const x = corrected(s, shopChecks[s.id]);
@@ -160,6 +162,7 @@ const ShopListPage: React.FC = () => {
                 </button>
               );
             })}
+            </Slide>
           </div>
           {pages > 1 && <div className="p-3" style={{ borderTop: '1px solid var(--line)' }}><MiniPager page={at} pages={pages} setPage={(p) => { setPage(p); setSelected(''); }} /></div>}
         </div>

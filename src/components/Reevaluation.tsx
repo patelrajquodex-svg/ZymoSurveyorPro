@@ -45,7 +45,7 @@ const Detail: React.FC<{ request: Reevaluation; onBack: () => void }> = ({ reque
       <div className="card p-4">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-medium">{s.type === 'shop' ? 'Shop Survey' : 'Independent Survey'}</h2><span className="badge b-purple">Re-evaluation</span></div>
         <div className="note-info mb-4"><p><strong className="font-semibold">Request status:</strong> {final ? r.status.toUpperCase().replace('FINAL REJECTION', 'FINAL_REJECTED').replace('FINAL APPROVAL', 'FINAL_APPROVED') : r.status}</p><p>Decision reason: {r.reason || '-'}</p></div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div>
             <h3 className="mb-1 font-medium">Review History</h3>
             <div className="table-wrap"><table className="table table-top text-[.95rem]"><thead><tr>{['Date', 'Reviewer', 'Review', 'Decision', 'Reason'].map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{r.history.map((h) => <tr key={h.at}><td>{usLower(h.at)}</td><td>{h.reviewer}</td><td>{h.review}</td><td>{h.decision}</td><td>{h.reason || '-'}</td></tr>)}</tbody></table></div>

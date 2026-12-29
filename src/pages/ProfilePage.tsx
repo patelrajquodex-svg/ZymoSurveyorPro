@@ -34,7 +34,7 @@ export const ProfilePage: React.FC = () => {
           <span className="badge b-soft">Active</span>
           <div className="flex gap-2">
             <button type="button" className="btn btn-sm btn-secondary !py-1" onClick={() => { setImage(''); setPicking(true); }}>Change Avatar</button>
-            {user.avatar && <button type="button" className="btn btn-sm btn-outline-danger !py-1" onClick={() => { setAvatar(user.id, ''); toast('Avatar removed.'); }}>Remove Avatar</button>}
+            {user.avatar && <button type="button" className="btn btn-sm btn-outline-danger !py-1" onClick={() => { const old = user.avatar; setAvatar(user.id, ''); toast('Avatar removed.', 'success', () => setAvatar(user.id, old)); }}>Remove Avatar</button>}
           </div>
         </div>
       </div>

@@ -7,6 +7,11 @@ import { dmy, newId, nowIso, toIso, us } from '../../data/model';
 import type { Banner, Faq, MediaFile, Story } from '../../data/types';
 import { useApp, useUser } from '../../store/AppContext';
 
+/** Puts a deleted item back in the place it had. */
+const putBack = <T extends { id: string }>(list: T[], item: T, before: T[]) => {
+  if (!list.some((x) => x.id === item.id)) list.splice(before.findIndex((x) => x.id === item.id), 0, item);
+};
+
 const safeUrl = (v: string) => { if (!v.trim()) return true; try { return ['http:', 'https:'].includes(new URL(v).protocol); } catch { return false; } };
 const kbOf = (data: string) => Number(((data.length * 0.75) / 1024).toFixed(1));
 const addMedia = (list: MediaFile[], folder: string, name: string, source: string, usedBy: string, data: string) => {
@@ -174,7 +179,7 @@ export const StoriesPage: React.FC = () => {
       </div>
       {missing && <Info title="Missing media" text="Please choose an image or video." onClose={() => setMissing(false)} />}
       {preview && <Modal title={preview.title} onClose={() => setPreview(null)}>{media(preview, 'max-h-[70vh] w-full object-contain')}</Modal>}
-      {remove && <Confirm danger text={`Delete the story "${remove.title}"? This cannot be undone.`} yes="Delete" onYes={() => { patch(remove.id, (l, i) => l.splice(i, 1), 'Delete story'); toast('Story deleted.'); setRemove(null); }} onClose={() => setRemove(null)} />}
+      {remove && <Confirm danger text={`Delete the story "${remove.title}"?`} yes="Delete" onYes={() => { patch(remove.id, (l, i) => l.splice(i, 1), 'Delete story'); toast('Story deleted.', 'success', () => { act((d) => putBack(d.stories, remove, db.stories), { module: 'stories', action: 'Restore story', details: remove.id }); toast('Story restored.'); }); setRemove(null); }} onClose={() => setRemove(null)} />}
       {edit && (
         <Modal title="Edit Story" onClose={() => setEdit(null)} footer={<><button type="button" className="btn btn-secondary" onClick={() => setEdit(null)}>Cancel</button><button type="button" className="btn btn-purple" disabled={!edit.title.trim() || !safeUrl(edit.link) || edit.duration < 1 || edit.duration > 60} onClick={() => { patch(edit.id, (l, i) => { l[i] = edit; }, 'Edit story'); toast('Story updated.'); setEdit(null); }}>Save Changes</button></>}>
           <div className="space-y-3"><Field label="Title"><input className="field" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field><Field label="Audience"><Select value={edit.audience} onChange={(a) => setEdit({ ...edit, audience: a })} options={AUDIENCES} /></Field><Field label="Story duration (seconds)"><input type="number" min={1} max={60} className="field" value={edit.duration} onChange={(e) => setEdit({ ...edit, duration: Number(e.target.value) })} /></Field><Field label="Link"><input className="field" value={edit.link} onChange={(e) => setEdit({ ...edit, link: e.target.value })} /></Field></div>
@@ -257,7 +262,7 @@ export const FaqPage: React.FC = () => {
       </form>
       <form className="panel mb-4 grid items-end gap-3 md:grid-cols-[2fr_1fr_1fr]" onSubmit={(e) => { e.preventDefault(); setApplied(draft); }}><Field label="Search"><input className="field" placeholder="Question, answer, category" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} /></Field><Field label="Status"><Select value={draft.status} onChange={(status) => setDraft({ ...draft, status })} options={[['', 'All statuses'], 'Active', 'Inactive']} /></Field><button type="submit" className="btn btn-primary">Apply</button></form>
       <div className="panel"><DataTable rows={rows} empty={<Empty title={db.faqs.length ? 'No FAQ matches' : 'No FAQ yet'} text={db.faqs.length ? 'Change the search or status.' : 'Add the first question above. Android will show active FAQs.'} />} columns={[{ key: 'o', label: 'Order', text: (x) => db.faqs.indexOf(x) + 1 }, { key: 'q', label: 'Question', text: (x) => x.question }, { key: 'c', label: 'Category', text: (x) => x.category }, { key: 's', label: 'Status', text: () => '', cell: (x) => <span className={`badge ${x.active ? 'b-green' : 'b-grey'}`}>{x.active ? 'Active' : 'Inactive'}</span> }, { key: 'a', label: 'Answer', text: (x) => x.answer }]} actions={(x) => <><button type="button" className="btn btn-sm btn-purple" onClick={() => { setF(x); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button><button type="button" className="btn btn-sm btn-danger" onClick={() => setRemove(x)}>Delete</button></>} /></div>
-      {remove && <Confirm danger text={`Delete the question "${remove.question}"? This cannot be undone.`} yes="Delete" onYes={() => { act((d) => { d.faqs = d.faqs.filter((x) => x.id !== remove.id); }, { module: 'faqs', action: 'Delete FAQ', details: remove.question }); toast('FAQ deleted.'); setRemove(null); }} onClose={() => setRemove(null)} />}
+      {remove && <Confirm danger text={`Delete the question "${remove.question}"?`} yes="Delete" onYes={() => { act((d) => { d.faqs = d.faqs.filter((x) => x.id !== remove.id); }, { module: 'faqs', action: 'Delete FAQ', details: remove.question }); toast('FAQ deleted.', 'success', () => { act((d) => putBack(d.faqs, remove, db.faqs), { module: 'faqs', action: 'Restore FAQ', details: remove.question }); toast('FAQ restored.'); }); setRemove(null); }} onClose={() => setRemove(null)} />}
     </div>
   );
 };
@@ -302,7 +307,7 @@ export const MediaLibraryPage: React.FC = () => {
         <div className="mt-4 flex justify-end"><MiniPager {...pager} suffix={` / ${rows.length} files`} /></div>
       </div>
       {open && <Modal wide title={open.name} onClose={() => setOpen(null)}>{isVideo(open) ? <video src={open.preview} controls className="w-full" /> : <img src={open.preview} alt={open.name} className="w-full" />}</Modal>}
-      {remove && <Confirm danger text={`Delete ${remove.name}? This cannot be undone.`} yes="Delete" onYes={() => { act((d) => { d.media = d.media.filter((m) => m.id !== remove.id); }, { module: 'media', action: 'Delete media', details: remove.path }); toast('File deleted.'); setRemove(null); }} onClose={() => setRemove(null)} />}
+      {remove && <Confirm danger text={`Delete ${remove.name}?`} yes="Delete" onYes={() => { act((d) => { d.media = d.media.filter((m) => m.id !== remove.id); }, { module: 'media', action: 'Delete media', details: remove.path }); toast('File deleted.', 'success', () => { act((d) => putBack(d.media, remove, db.media), { module: 'media', action: 'Restore media', details: remove.path }); toast('File restored.'); }); setRemove(null); }} onClose={() => setRemove(null)} />}
     </div>
   );
 };

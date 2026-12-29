@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CopyButton } from '../../components/Motion';
 import { ColumnsMenu, DataTable, DateFilter, ExportMenu, useCsv, Pager, useColumns, useDateFilter, usePager } from '../../components/table';
 import type { Column } from '../../components/table';
 import { Field, FileField, Icon, Modal, Select } from '../../components/ui';
@@ -40,7 +41,6 @@ const PaymentModal: React.FC<{ row: Row; onClose: () => void }> = ({ row, onClos
     act((d) => { const x = findPerson(d, row.userId); if (x) Object.assign(x, { upi: row.upi, upiStatus: 'APPROVED', updatedAt: nowIso() }); }, { module: 'users', action: 'UPI approved', details: `${row.userId}: ${row.upi}` });
     toast('UPI ID approved.');
   };
-  const copy = () => navigator.clipboard.writeText(row.upi).then(() => toast('UPI ID copied.'), () => toast('Could not copy. Select the UPI ID and copy it.', 'error'));
   const finish = (status: 'PAID' | 'FAILED') => {
     if (status === 'PAID' && !ready) return;
     act((d) => {
@@ -69,7 +69,7 @@ const PaymentModal: React.FC<{ row: Row; onClose: () => void }> = ({ row, onClos
                 <p className="text-lg font-medium">Pay {row.name} Rs {row.amount.toFixed(2)}</p>
                 <p>Scan with your UPI app. Check that the bank name it shows is this person, then enter your PIN in the app.</p>
                 {row.amount < 1 && <p className="note-warn">Most UPI apps do not send less than Rs 1</p>}
-                <button type="button" className="btn btn-sm btn-outline" onClick={copy}>Copy UPI ID</button>
+                <CopyButton className="btn btn-sm btn-outline" text={row.upi} label="Copy UPI ID">Copy UPI ID</CopyButton>
               </div>
             </div>
           )}

@@ -27,6 +27,7 @@ interface Toast {
   id: string;
   text: string;
   kind: 'success' | 'error';
+  undo?: () => void;
 }
 
 interface AuditInput {
@@ -48,7 +49,8 @@ interface AppContextType {
   theme: 'light' | 'dark';
   toggleTheme: () => void;
   toasts: Toast[];
-  toast: (text: string, kind?: Toast['kind']) => void;
+  /** With `undo`, the message offers it for a few seconds and shows how long is left. */
+  toast: (text: string, kind?: Toast['kind'], undo?: () => void) => void;
   closeToast: (id: string) => void;
 }
 
@@ -91,10 +93,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const closeToast = useCallback((id: string) => setToasts((list) => list.filter((t) => t.id !== id)), []);
   const toast = useCallback(
-    (text: string, kind: Toast['kind'] = 'success') => {
+    (text: string, kind: Toast['kind'] = 'success', undo?: () => void) => {
       const id = newId('TS', 6);
       if (kind === 'error') cue('problem');
-      setToasts((list) => [...list.slice(-2), { id, text, kind }]);
+      setToasts((list) => [...list.slice(-2), { id, text, kind, undo }]);
     },
     []
   );
@@ -167,6 +169,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(SESSION_KEY);
     setSession(null);
+    // Whoever signs in next must not be able to take back this person's step.
+    setToasts((list) => list.filter((t) => !t.undo));
   };
 
   const setAvatar = (id: string, image: string) => {

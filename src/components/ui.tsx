@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../store/AppContext';
+import { HoldButton } from './Touch';
 
 export const Icon: React.FC<{ name: string; className?: string }> = ({ name, className = '' }) => (
   <i className={`bi bi-${name} ${className}`} aria-hidden="true" />
@@ -65,7 +66,7 @@ export const Confirm: React.FC<{ text: string; yes: string; no?: string; danger?
     footer={
       <>
         <button type="button" className={`btn ${onNo ? 'btn-danger' : 'btn-secondary'}`} onClick={onNo ?? onClose}>{no}</button>
-        <button type="button" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onYes}>{yes}</button>
+        {danger ? <HoldButton danger label={yes} onDone={onYes} /> : <button type="button" className="btn btn-primary" onClick={onYes}>{yes}</button>}
       </>
     }
   >
@@ -93,7 +94,7 @@ export const Empty: React.FC<{ title: string; text?: string; icon?: string }> = 
 
 export const PageHead: React.FC<{ eyebrow?: string; title: string; text?: string; aside?: React.ReactNode }> = ({ eyebrow, title, text, aside }) => (
   <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-    <div className="max-w-[46rem]">
+    <div className="page-title max-w-[46rem]">
       {eyebrow && <p className="eyebrow">{eyebrow}</p>}
       <h1 className="title">{title}</h1>
       {text && <p className="sub">{text}</p>}

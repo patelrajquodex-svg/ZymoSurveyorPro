@@ -165,7 +165,7 @@ const Detail: React.FC<{ ticket: Ticket }> = ({ ticket: t }) => {
         {t.resolvedAt && <p className="mt-1">Created to latest resolution: {minutes(t.createdAt, t.resolvedAt)} min</p>}
         {t.history.map((h, i) => <div key={`${h.at}-${i}`} className="mt-2 break-words pb-2 text-sm" style={{ borderBottom: '1px solid var(--line)' }}><p><strong className="font-medium">{h.action}</strong> / {h.by} / {dmyTime(h.at)}</p><p>{h.status}</p>{h.assigned && <p>Assigned to: {h.assigned}</p>}{h.note && <p>{h.note}</p>}</div>)}
       </div>
-      {remove && <Confirm danger text="Delete this ticket? You can restore it from Deleted tickets." yes="Delete" onYes={() => { change((x) => { x.deleted = true; }, 'Delete ticket'); toast('Ticket deleted.'); setRemove(false); }} onClose={() => setRemove(false)} />}
+      {remove && <Confirm danger text="Delete this ticket? You can restore it from Deleted tickets." yes="Delete" onYes={() => { change((x) => { x.deleted = true; }, 'Delete ticket'); toast('Ticket deleted.', 'success', () => { change((x) => { x.deleted = false; }, 'Restore ticket'); toast('Ticket restored.'); }); setRemove(false); }} onClose={() => setRemove(false)} />}
       {zoom && <Modal wide title="Attachment" onClose={() => setZoom('')}><img src={zoom} alt="Attachment" className="w-full" /></Modal>}
     </div>
   );
@@ -218,13 +218,13 @@ export const SupportTicketsPage: React.FC = () => {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Select aria-label="Assignment" className="!w-52" value={assign} onChange={setAssign} options={[['', 'All assignments'], ['me', 'Assigned to me'], ['none', 'Unassigned']]} />
         <Select aria-label="Ticket history" className="!w-52" value={history} onChange={setHistory} options={[['', 'All ticket histories'], ['reopened', 'Reopened at least once']]} />
-        {scope !== 'deleted' && <button type="button" className="btn btn-primary" aria-expanded={raise} onClick={() => setRaise(!raise)}><Icon name="plus-lg" className="text-sm" /> Raise ticket</button>}
+        {scope !== 'deleted' && <button type="button" className="btn btn-primary" data-magnet="" aria-expanded={raise} onClick={() => setRaise(!raise)}><span data-lean="" className="inline-flex items-center gap-2"><Icon name="plus-lg" className="text-sm" /> Raise ticket</span></button>}
         <button type="button" className="btn btn-outline" disabled={pager.page <= 1} onClick={() => pager.setPage(pager.page - 1)}>Previous</button>
         <span>Page {pager.page} of {pager.pages}</span>
         <button type="button" className="btn btn-outline" disabled={pager.page >= pager.pages} onClick={() => pager.setPage(pager.page + 1)}>Next</button>
       </div>
       {raise && <RaiseForm onDone={(id) => { setRaise(false); if (id) { setParams({ scope: isSuper ? 'internal' : 'mine' }); setSelected(id); } }} />}
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,2.8fr)]">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,2.8fr)]">
         <div className="panel space-y-2 !p-3">
           {loading ? <Skeleton label="Loading tickets" /> : pager.rows.length === 0 ? <Empty title="No support tickets" text={scope === 'deleted' ? 'No deleted tickets match these filters.' : 'No tickets match these filters.'} /> : pager.rows.map((t) => (
             <button key={t.id} type="button" className={`row-card !border-l ${t === current ? 'on !bg-[var(--tint-strong)]' : ''}`} onClick={() => setSelected(t.id)}>

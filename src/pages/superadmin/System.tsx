@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Slide } from '../../components/Motion';
 import { Link } from 'react-router-dom';
 import { useRefresh } from '../../components/dashboard';
 import { DataTable, DateFilter, MiniPager, Pager, useDateFilter, usePager } from '../../components/table';
@@ -36,7 +37,7 @@ export const MaintenancePage: React.FC = () => {
     <div className="page !px-4 sm:!px-9">
       <PageHead eyebrow="System" title="Maintenance Mode" text="Pause surveyor app write actions during deployments or planned downtime without blocking the admin panel." aside={<><span className="muted">Last updated {us(m.updatedAt)}</span><button type="button" className="btn btn-primary text-base" onClick={refresh}><Icon name="arrow-repeat" /> Refresh</button></>} />
       {loading ? <Skeleton label="Loading maintenance mode" /> : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)]">
           <div className="card space-y-3 p-4">
             <div className="flex justify-between gap-2"><h2 className="text-lg font-medium">Surveyor app maintenance</h2><span className={`badge h-fit ${m.active ? 'b-amber' : 'b-soft'}`}>{m.active ? 'Enabled' : 'Disabled'}</span></div>
             <p className="muted">When enabled, surveyors can keep entered survey data, but submit/sync actions are blocked until maintenance is disabled.</p>
@@ -123,7 +124,7 @@ export const WorkTypesPage: React.FC = () => {
     <div className="page-wide !px-4 sm:!px-6">
       <PageHead eyebrow="Survey settings" title="Work & Shop Types" aside={<button type="button" className="btn btn-primary text-base" onClick={() => setAdd(true)}><Icon name="plus-lg" className="text-sm" /> Add {label}</button>} />
       <div className="tabs">{[false, true].map((s) => <button key={String(s)} type="button" aria-pressed={shop === s} className={`tab ${shop === s ? 'on' : ''}`} onClick={() => { cue('tab'); setShop(s); }}>{s ? 'Shop Types' : 'Work Types'}</button>)}<TabLine on={String(shop)} /></div>
-      <OptionTable key={label} kind={shop ? 'shopTypes' : 'workTypes'} label={label} adding={add} onAdded={() => setAdd(false)} />
+      <Slide at={Number(shop)}><OptionTable key={label} kind={shop ? 'shopTypes' : 'workTypes'} label={label} adding={add} onAdded={() => setAdd(false)} /></Slide>
     </div>
   );
 };
@@ -148,12 +149,14 @@ export const SuggestionsPage: React.FC = () => {
     <div className="page-wide !px-4 sm:!px-6">
       <PageHead eyebrow="Survey settings" title="Classification Suggestions" aside={<button type="button" className="btn btn-outline btn-icon" aria-label="Refresh" onClick={refresh}><Icon name="arrow-repeat" /></button>} />
       <div className="tabs mb-3">{['Pending', 'Resolved', 'Dismissed', 'All'].map((t) => <button key={t} type="button" aria-pressed={tab === t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => { cue('tab'); setTab(t); refresh(); }}>{t}</button>)}<TabLine on={tab} /></div>
+      <Slide at={['Pending', 'Resolved', 'Dismissed', 'All'].indexOf(tab)}>
       {loading ? <Skeleton label="Loading suggestions" /> : (
         <>
           <div style={{ background: 'var(--surface)' }}><DataTable rows={pager.rows} empty={<p>No suggestions found</p>} columns={[{ key: 't', label: 'Suggested Text', text: (s) => s.text }, { key: 'c', label: 'Classification', text: (s) => s.classification }, { key: 'n', label: 'Surveys', text: (s) => s.surveys }, { key: 's', label: 'Status', text: (s) => s.status }, { key: 'l', label: 'Linked To', text: (s) => s.linkedTo || '-' }]} actions={(s) => s.status === 'Pending' && <><button type="button" className="btn btn-sm btn-primary" onClick={() => set(s, 'Resolved', s.text)}>Resolve</button><button type="button" className="btn btn-sm btn-outline" onClick={() => set(s, 'Dismissed')}>Dismiss</button></>} /></div>
           <div className="mt-4"><MiniPager {...pager} /></div>
         </>
       )}
+      </Slide>
     </div>
   );
 };

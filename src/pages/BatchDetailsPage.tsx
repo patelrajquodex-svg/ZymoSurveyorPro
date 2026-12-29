@@ -1,3 +1,4 @@
+import { CopyButton, morph, Scrubber, Slide } from '../components/Motion';
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MultiSelect, SurveyDetails } from '../components/SurveyDetails';
@@ -73,6 +74,7 @@ const CreditSum: React.FC<{ surveys: Survey[]; db: Database }> = ({ surveys, db 
 
 const ReviewKeys: React.FC<{ keys: Shortcut[] }> = ({ keys }) => { useKeys(keys); return null; };
 
+const TABS = ['All', 'Pending', 'Reviewed', 'Priority'];
 type Dialog = '' | 'reject' | 'update' | 'complete' | 'credit' | 'credited' | 'remove-batch' | 'remove-survey';
 
 /** Starts fresh for every batch, and opens the survey named in the address when there is one. */
@@ -92,6 +94,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
   const [dialog, setDialog] = useState<Dialog>('');
   const [stamped, setStamped] = useState('');
   const close = () => setDialog('');
+  const back = () => morph(document.querySelector<HTMLElement>('[data-batch-open]'), () => navigate('/batches'), `[data-batch="${batchId}"]`);
 
   const shopList = useShops();
   const found = useFound(shopList);
@@ -192,7 +195,10 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
 
   const removeBatch = () => {
     act((d) => { const b = d.batches.find((x) => x.id === batch.id); if (b) b.state = 'removed'; }, { module: 'batches', action: 'Batch removed', details: batch.id });
-    toast('Batch moved to removed records.');
+    toast('Batch moved to removed records.', 'success', () => {
+      act((d) => { const b = d.batches.find((x) => x.id === batch.id); if (b) b.state = 'live'; }, { module: 'batches', action: 'Batch restored', details: batch.id });
+      toast('Batch restored.');
+    });
     navigate('/batches');
   };
   const removeSurvey = () => {
@@ -202,7 +208,14 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
       if (s) s.removed = true;
       notifyUser(d, 'Survey records removed by Super Admin', `${survey.id}. Open Batches > Removed records or contact Support.`, user.email);
     }, { module: 'survey', action: 'Survey removed', details: survey.id });
-    toast('Survey removed.');
+    toast('Survey removed.', 'success', () => {
+      act((d) => {
+        const s = d.surveys.find((x) => x.id === survey.id);
+        if (s) s.removed = false;
+        notifyUser(d, 'Survey restored by Super Admin', `${survey.id} counts for review and rewards again.`, user.email);
+      }, { module: 'survey', action: 'Survey restored', details: survey.id });
+      toast('Survey restored.');
+    });
     close();
   };
 
@@ -210,16 +223,16 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
     <div className="page-wide !px-4 sm:!px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <button type="button" className="btn btn-light btn-icon mt-2 !h-8 !w-8" aria-label="Back to batches" onClick={() => navigate('/batches')}><Icon name="arrow-left" /></button>
-          <div className="min-w-0"><p className="eyebrow">Batch details</p><h1 className="title id">{batch.id}</h1></div>
+          <button type="button" className="btn btn-light btn-icon mt-2 !h-8 !w-8" aria-label="Back to batches" onClick={back}><Icon name="arrow-left" /></button>
+          <div className="min-w-0"><p className="eyebrow">Batch details</p><div className="flex items-center gap-1.5"><h1 className="title id">{batch.id}</h1><CopyButton text={batch.id} label="Copy batch ID" /></div></div>
         </div>
         <div className="flex flex-wrap gap-2 pt-2">
-          {mine && openCount === 0 && info.total > 0 && <button type="button" className="btn btn-primary arrive" onClick={() => setDialog('complete')}><Icon name="check2" /> Complete Review</button>}
+          {mine && openCount === 0 && info.total > 0 && <button type="button" className="btn btn-primary arrive" data-magnet="" onClick={() => setDialog('complete')}><span data-lean="" className="inline-flex items-center gap-2"><Icon name="check2" /> Complete Review</span></button>}
           {isSuper && batch.state === 'live' && <button type="button" className="btn btn-outline-danger" onClick={() => setDialog('remove-batch')}>Remove batch</button>}
-          {isSuper && batch.state === 'live' && batch.stage === 'BATCH REVIEW COMPLETED' && <button type="button" className="btn btn-primary" onClick={() => setDialog('credit')}>Credit Rewards</button>}
+          {isSuper && batch.state === 'live' && batch.stage === 'BATCH REVIEW COMPLETED' && <button type="button" className="btn btn-primary" data-magnet="" onClick={() => setDialog('credit')}><span data-lean="">Credit Rewards</span></button>}
         </div>
       </div>
-      <div className="card my-4 px-5 pb-4 pt-3"><p className="muted flex flex-wrap gap-6 text-sm"><span>{info.total} surveys</span><span>{info.pending} pending</span><span>{info.workflow}</span></p><BatchRoute drawn batch={batch} info={info} /></div>
+      <div data-batch-open="" className="card my-4 px-5 pb-4 pt-3"><p className="muted flex flex-wrap gap-6 text-sm"><span>{info.total} surveys</span><span>{info.pending} pending</span><span>{info.workflow}</span></p><BatchRoute drawn batch={batch} info={info} /></div>
       <ReviewKeys keys={[
         { keys: 'j', label: 'Next survey (or →)', run: index >= 0 && index < list.length - 1 ? () => setSelected(list[index + 1].id) : undefined },
         { keys: 'k', label: 'Previous survey (or ←)', run: index > 0 ? () => setSelected(list[index - 1].id) : undefined },
@@ -230,13 +243,14 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
         { keys: 'c', label: 'Classify: region and types', run: canReview ? () => document.querySelector<HTMLElement>('[data-classify]')?.click() : undefined },
         { keys: 'e', label: 'Edit survey', run: canReview ? () => setDialog('update') : undefined },
         { keys: 'f', label: isSuper ? 'Credit rewards' : 'Finish this review', run: mine && openCount === 0 && info.total > 0 ? () => setDialog('complete') : isSuper && batch.state === 'live' && batch.stage === 'BATCH REVIEW COMPLETED' ? () => setDialog('credit') : undefined },
-        { keys: 'u', label: 'Back to batches', run: () => navigate('/batches') },
+        { keys: 'u', label: 'Back to batches', run: back },
       ]} />
-      <div data-own-keys="" className="card grid overflow-hidden lg:h-[calc(100vh-330px)] lg:min-h-[480px] lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div data-own-keys="" className="card grid grid-cols-1 overflow-hidden lg:h-[calc(100vh-330px)] lg:min-h-[480px] lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="flex min-h-0 flex-col" style={{ borderRight: '1px solid var(--line)' }}>
           <div className="relative p-3"><Icon name="search" className="muted absolute left-6 top-[1.2rem]" /><input className="field !pl-9" aria-label="Search surveys" placeholder="Search surveys" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-          <div className="tabs px-1">{['All', 'Pending', 'Reviewed', 'Priority'].map((t) => <button key={t} type="button" aria-pressed={tab === t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => { cue('tab'); setTab(t); }}>{t}</button>)}<TabLine on={tab} /></div>
+          <div className="tabs px-1">{TABS.map((t) => <button key={t} type="button" aria-pressed={tab === t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => { cue('tab'); setTab(t); }}>{t}</button>)}<TabLine on={tab} /></div>
           <div className="min-h-0 flex-1 overflow-y-auto" data-elastic="">
+            <Slide at={TABS.indexOf(tab)} className="cascade">
             {list.length === 0 && <Empty title="No matching surveys" />}
             {list.map((s) => (
               <button key={s.id} type="button" onClick={() => setSelected(s.id)} className="block w-full px-4 py-3 text-left" style={{ borderBottom: '1px solid var(--line)', borderLeft: `3px solid ${s === survey ? 'var(--accent)' : 'transparent'}`, background: s === survey ? 'var(--tint-strong)' : undefined }}>
@@ -246,6 +260,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
                 <span className="mt-1.5 flex flex-wrap gap-1">{isSuper || isAdmin ? <><span className={decisionBadge(s.validator)}>Validator: {s.validator}</span><span className={decisionBadge(s.admin)}>Admin: {s.admin}</span></> : <span className={decisionBadge(s.validator)}>{s.validator}</span>}</span>
               </button>
             ))}
+            </Slide>
           </div>
         </div>
         {survey ? (
@@ -265,6 +280,7 @@ const Details: React.FC<{ batchId: string; wanted: string }> = ({ batchId, wante
                   </>
                 )}
               </div>
+              {list.length > 2 && list.length <= 40 && <Scrubber at={index} label="Go to survey" stops={list.map((s) => ({ name: surveyTitle(s), tone: waiting(s) ? '' : isRejected(s) ? 'bad' : 'good' }))} onMove={(i) => setSelected(list[i].id)} />}
             </div>
             {canReview && !isClassified(survey) && <p id="approve-hint" className="need">Add the region and types under Reviewer Classification to approve this survey <button type="button" className="need-key" onClick={() => document.querySelector<HTMLElement>('[data-classify]')?.click()}>Classify <kbd aria-hidden="true">C</kbd></button></p>}
             {canReview && isClassified(survey) && needsListing && <p id="approve-hint" className="need">{shopList ? <>Say whether this is a listed shop to approve this survey <button type="button" className="need-key" onClick={() => document.querySelector('[data-shop-check]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>Compare</button></> : 'Comparing with the shop list'}</p>}

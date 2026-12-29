@@ -49,9 +49,13 @@ export const holdLoading = () => {
   };
 };
 
+let skip = false;
+/** The next page change moves by itself, so it needs no loading screen. */
+export const skipLoading = () => { skip = true; setTimeout(() => { skip = false; }, 600); };
+
 /** Covers a page change. `whole` also covers the menu. */
 export const showLoading = (whole: boolean) => {
-  if (!box) return;
+  if (!box || skip) { skip = false; return; }
   clearTimeout(timer);
   exit.forEach((a) => { a.onfinish = null; a.cancel(); });
   box.hidden = false;

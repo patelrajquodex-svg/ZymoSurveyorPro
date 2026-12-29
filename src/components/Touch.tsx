@@ -18,18 +18,19 @@ export const Stamp: React.FC<{ decision: 'Approved' | 'Rejected'; by: string; fr
 };
 
 const HOLD = 1200;
-/** Runs the action only after an unbroken press, for steps that pay somebody. Releasing, leaving or Escape cancels. */
-export const HoldButton: React.FC<{ label: string; disabled?: boolean; onDone: () => void }> = ({ label, disabled, onDone }) => {
+/** Runs the action only after an unbroken press, for steps that pay somebody or take something away. Letting go drains it again. */
+export const HoldButton: React.FC<{ label: string; disabled?: boolean; danger?: boolean; onDone: () => void }> = ({ label, disabled, danger, onDone }) => {
+  const time = danger ? 900 : HOLD;
   const [holding, setHolding] = useState(false);
   const timer = useRef(0);
   const key = useRef('');
   const button = useRef<HTMLButtonElement>(null);
-  const done = () => { navigator.vibrate?.(14); burst(button.current); onDone(); };
+  const done = () => { navigator.vibrate?.(14); if (!danger) burst(button.current); onDone(); };
   const stop = () => { clearTimeout(timer.current); timer.current = 0; key.current = ''; setHolding(false); };
   const start = () => {
     if (disabled || timer.current) return;
     setHolding(true);
-    timer.current = window.setTimeout(() => { stop(); done(); }, HOLD);
+    timer.current = window.setTimeout(() => { stop(); done(); }, time);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   const inside = (e: React.PointerEvent<HTMLElement>) => {
@@ -41,7 +42,8 @@ export const HoldButton: React.FC<{ label: string; disabled?: boolean; onDone: (
       <button
         ref={button}
         type="button"
-        className="btn btn-primary hold"
+        className={`btn hold ${danger ? 'btn-danger' : 'btn-primary'}`}
+        style={{ '--hold': `${time}ms` } as React.CSSProperties}
         disabled={disabled}
         aria-label={`Hold to ${label.toLowerCase()}`}
         aria-description="Press and hold for about one second. Letting go cancels"
@@ -62,22 +64,28 @@ export const HoldButton: React.FC<{ label: string; disabled?: boolean; onDone: (
         onClick={(e) => { if (e.detail === 0 && !timer.current && !disabled) done(); }}
       >
         <span aria-hidden="true">Hold to {label.toLowerCase()}</span>
+        <span aria-hidden="true" data-hold="" className="hold-tide"><svg viewBox="0 0 12 80" preserveAspectRatio="none"><path d="M0 0H4Q12 10 4 20T4 40T4 60T4 80H0Z" /></svg></span>
         <span aria-hidden="true" data-hold="" className="hold-fill">Hold to {label.toLowerCase()}</span>
       </button>
     </span>
   );
 };
 
-/** One line that slides to the selected tab. It must be the last child of a .tabs row. */
+/** One line under the selected tab. Its front edge leaves first and the back edge catches up. It must be the last child of a .tabs row. */
 export const TabLine: React.FC<{ on: string }> = ({ on }) => {
   const line = useRef<HTMLSpanElement>(null);
+  const from = useRef(0);
   useLayoutEffect(() => {
     const el = line.current;
     const row = el?.parentElement;
     if (!el || !row) return;
     const place = () => {
       const tab = row.querySelector<HTMLElement>('.tab.on');
-      if (tab) el.style.transform = `translateX(${tab.offsetLeft}px) scaleX(${tab.offsetWidth})`;
+      if (!tab) return;
+      if (tab.offsetLeft !== from.current) el.dataset.to = tab.offsetLeft > from.current ? 'right' : 'left';
+      from.current = tab.offsetLeft;
+      el.style.left = `${tab.offsetLeft}px`;
+      el.style.right = `${row.clientWidth - tab.offsetLeft - tab.offsetWidth}px`;
     };
     place();
     const ready = requestAnimationFrame(() => el.setAttribute('data-ready', ''));
@@ -88,8 +96,29 @@ export const TabLine: React.FC<{ on: string }> = ({ on }) => {
   return <span ref={line} className="tab-line" aria-hidden="true" />;
 };
 
-/** The dark plate behind the chosen filter; it glides from the last one. */
-export const PillPlate: React.FC<{ group: string }> = ({ group }) => <m.span layoutId={group} className="pill-plate" transition={{ type: 'spring', stiffness: 480, damping: 38 }} />;
+const plates = new Map<string, DOMRect>();
+/** The dark plate behind the chosen filter. It stretches over from the last one: front edge first, then the back edge. */
+export const PillPlate: React.FC<{ group: string }> = ({ group }) => {
+  const plate = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = plate.current!;
+    const now = el.getBoundingClientRect();
+    const was = plates.get(group);
+    if (was && Math.abs(was.top - now.top) < 4 && was.left !== now.left && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const right = now.left > was.left;
+      const front = { duration: 210, easing: 'cubic-bezier(.3, .7, .3, 1)' };
+      const back = { duration: 400, easing: 'cubic-bezier(.5, 0, .15, 1)' };
+      el.animate([{ left: `${was.left - now.left - 1}px` }, { left: '-1px' }], right ? back : front);
+      el.animate([{ right: `${now.right - was.right - 1}px` }, { right: '-1px' }], right ? front : back);
+    }
+    return () => {
+      const last = el.getBoundingClientRect();
+      plates.set(group, last);
+      setTimeout(() => plates.get(group) === last && plates.delete(group), 60);
+    };
+  }, [group]);
+  return <span ref={plate} className="pill-plate" />;
+};
 
 /** A number that rolls into place when it changes, and stays still on the first paint. */
 export const Roll: React.FC<{ value: string | number }> = ({ value }) => {
@@ -138,11 +167,23 @@ const reveal = (from: Element, change: () => void) => {
 /** A physical day and night switch with a ridged knob. */
 export const ThemeSwitch: React.FC = () => {
   const { theme, toggleTheme } = useApp();
+  const knob = useRef<HTMLSpanElement>(null);
+  const before = useRef(theme);
+  // The knob stretches on its way over, squashes against the end, and settles.
+  useLayoutEffect(() => {
+    if (before.current === theme) return;
+    before.current = theme;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const at = (x: number, width: number) => ({ transform: `translateX(${x}px)`, width: `${width}px` });
+    const go = [at(22, 24), { ...at(5, 40), offset: 0.38 }, { ...at(0, 19), offset: 0.62 }, { ...at(0, 27), offset: 0.8 }, at(0, 24)];
+    const back = [at(0, 24), { ...at(3, 40), offset: 0.38 }, { ...at(27, 19), offset: 0.62 }, { ...at(19, 27), offset: 0.8 }, at(22, 24)];
+    knob.current?.animate(theme === 'dark' ? go : back, { duration: 560, easing: 'ease-out' });
+  }, [theme]);
   const label = `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`;
   return (
     <button type="button" className="switch" data-on={theme === 'dark' || undefined} title={label} aria-label={label} onClick={(e) => { cue('flip'); reveal(e.currentTarget, toggleTheme); }}>
       <Icon name="sun" /><Icon name="moon" />
-      <span className="switch-knob" />
+      <span ref={knob} className="switch-knob" />
     </button>
   );
 };

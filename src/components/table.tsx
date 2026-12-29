@@ -97,8 +97,15 @@ const csvCell = (value: string | number) => {
 /** Saves rows as a CSV file that opens in Excel. */
 export function useCsv<T>(name: string, columns: Column<T>[]) {
   const { toast } = useApp();
-  const save = (rows: T[], kind: string) => {
-    const lines = [columns.map((c) => csvCell(c.label)), ...rows.map((r) => columns.map((c) => csvCell(c.text(r))))];
+  const save = async (rows: T[], kind: string, onStep?: (done: number) => void) => {
+    const lines = [columns.map((c) => csvCell(c.label))];
+    // Written in small steps, so the page stays alive on long lists and the button can show how far it is.
+    const step = onStep ? Math.max(1, Math.ceil(rows.length / 24)) : 400;
+    for (let i = 0; i < rows.length; i += step) {
+      for (const r of rows.slice(i, i + step)) lines.push(columns.map((c) => csvCell(c.text(r))));
+      onStep?.(Math.min(1, (i + step) / rows.length));
+      await new Promise((done) => setTimeout(done, onStep ? 16 : 0));
+    }
     const url = URL.createObjectURL(new Blob([`\ufeff${lines.map((x) => x.join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -113,11 +120,18 @@ export function useCsv<T>(name: string, columns: Column<T>[]) {
 export function ExportMenu<T>({ name, columns, page, all }: { name: string; columns: Column<T>[]; page: T[]; all: T[] }) {
   const { open, setOpen, ref } = usePopup();
   const write = useCsv(name, columns);
-  const save = (rows: T[], kind: string) => { write(rows, kind); setOpen(false); };
+  const [done, setDone] = useState<number | null>(null);
+  const save = async (rows: T[], kind: string) => {
+    setOpen(false);
+    setDone(0);
+    await write(rows, kind, setDone);
+    setTimeout(() => setDone(null), 260);
+  };
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className="btn btn-primary" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="cloud-download" /> Export <Icon name="caret-down-fill" className="text-[.6rem]" />
+      <button type="button" className="btn btn-primary to-bar" data-busy={done !== null || undefined} aria-disabled={done !== null} aria-expanded={open} onClick={() => done === null && setOpen(!open)}>
+        <span className="to-bar-label"><Icon name="cloud-download" /> Export <Icon name="caret-down-fill" className="text-[.6rem]" /></span>
+        <span className="to-bar-track" aria-hidden="true"><i style={{ transform: `scaleX(${done ?? 0})` }} /></span>
       </button>
       {open && (
         <div className="menu right-0 mt-1">
@@ -210,7 +224,7 @@ export function DataTable<T extends { id: string }>({ columns, rows, actions, em
             {actions && <th>Actions</th>}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="cascade">
           {rows.map((r) => (
             <tr key={r.id} data-picked={select?.has(r.id) || undefined}>
               {select && <td className="!pr-0"><input type="checkbox" aria-label={`Select ${r.id}`} checked={select.has(r.id)} onChange={(e) => select.pick(r.id, page, (e.nativeEvent as MouseEvent).shiftKey)} /></td>}

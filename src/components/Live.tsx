@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Icon } from './ui';
 
@@ -44,8 +44,17 @@ export const Skeleton: React.FC<{ label: string; kind?: 'rows' | 'chart' | 'stat
     const at = [...parent.children].indexOf(el);
     return () => {
       if (calm()) return;
+      // A copy of the shapes stays on top and dissolves while the real rows come up through it.
+      const r = el.getBoundingClientRect();
+      const ghost = el.cloneNode(true) as HTMLElement;
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.removeAttribute('role');
+      ghost.querySelector('.sr-only')?.remove();
+      ghost.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:20;pointer-events:none`;
+      document.body.append(ghost);
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease-out', fill: 'forwards' }).onfinish = () => ghost.remove();
       // The new content is in the page by the next frame, before it is painted.
-      queueMicrotask(() => [...parent.children].slice(at, at + 8).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: i * 35, easing: EASE, fill: 'backwards' })));
+      queueMicrotask(() => [...parent.children].slice(at, at + 8).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: i * 50, easing: EASE, fill: 'backwards' })));
     };
   }, []);
   return (
@@ -111,6 +120,8 @@ export const watchElastic = () => {
 export const Swipe: React.FC<{ onLeft: () => void; onRight?: () => void; left: string; right: string; children: React.ReactNode }> = ({ onLeft, onRight, left, right, children }) => {
   const [side, setSide] = useState<'' | 'left' | 'right'>('');
   const [armed, setArmed] = useState(false);
+  const x = useMotionValue(0);
+  const tilt = useSpring(useTransform(useVelocity(x), [-1400, 0, 1400], [-5, 0, 5]), { stiffness: 380, damping: 22 });
   const box = useRef<HTMLDivElement>(null);
   const dragged = useRef(false);
   const limit = () => (box.current?.offsetWidth ?? 300) / 3;
@@ -119,6 +130,7 @@ export const Swipe: React.FC<{ onLeft: () => void; onRight?: () => void; left: s
       <span className="swipe-under" aria-hidden="true"><span><Icon name="check2" /> {right}</span><span>{left} <Icon name="trash" /></span></span>
       <m.div
         className="swipe-top"
+        style={{ x, rotate: tilt }}
         drag="x"
         dragDirectionLock
         dragSnapToOrigin

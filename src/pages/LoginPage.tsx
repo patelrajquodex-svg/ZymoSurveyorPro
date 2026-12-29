@@ -32,7 +32,7 @@ const LoginFields: React.FC<{ c: Credentials; error: string; button: string }> =
       </div>
       <label className="flex w-fit cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={c.remember} onChange={(e) => c.setRemember(e.target.checked)} /> Remember me</label>
       {error && <p role="alert" className="login-error">{error}</p>}
-      <button type="submit" className="login-submit">{button}</button>
+      <button type="submit" className="login-submit" data-magnet=""><span data-lean="">{button}</span></button>
     </>
   );
 };

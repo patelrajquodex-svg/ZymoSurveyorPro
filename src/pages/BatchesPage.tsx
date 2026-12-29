@@ -5,6 +5,7 @@ import { ColumnsMenu, ExportMenu, useColumns } from '../components/table';
 import type { Column } from '../components/table';
 import { useRefresh } from '../components/dashboard';
 import { BatchRoute } from '../components/Road';
+import { morph, Slide } from '../components/Motion';
 import { PillPlate, Roll } from '../components/Touch';
 import { cue } from '../feel';
 import { Confirm, Empty, Icon, PageHead } from '../components/ui';
@@ -37,6 +38,8 @@ const COLUMNS: Column<Row>[] = [
 const sentence = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 const badge = (w: string) => (w === 'Ready for rewards' ? 'b-sky' : w === 'Rewards credited' ? 'b-green' : 'b-amber');
 
+const cardOf = (id: string) => document.querySelector<HTMLElement>(`[data-batch="${id}"]`);
+
 const Selected: React.FC<{ row?: Row }> = ({ row }) => {
   const navigate = useNavigate();
   const { act, toast } = useApp();
@@ -45,16 +48,16 @@ const Selected: React.FC<{ row?: Row }> = ({ row }) => {
   if (!row) return <Empty title="Select a batch" text="Details will appear here." />;
   const { info } = row;
   const kinds = [['Independent Surveys', info.list.filter((s) => s.type === 'independent')], ['Shop Surveys', info.list.filter((s) => s.type === 'shop')]] as const;
-  const setState = (state: Batch['state'], text: string) => {
+  const setState = (state: Batch['state'], text: string, undo?: () => void) => {
     act((d) => { const b = d.batches.find((x) => x.id === row.id); if (b) b.state = state; }, { module: 'batches', action: `Batch ${state === 'live' ? 'restored' : state}`, details: row.id });
-    toast(text);
+    toast(text, 'success', undo);
     setArchive(false);
   };
   return (
     <>
       <div className="flex items-start justify-between gap-2 p-4">
         <div className="min-w-0"><p className="stat-label">Selected batch</p><p className="id text-[1.05rem] font-medium">{row.id}</p><p className="muted text-sm">{info.surveyor} - {dmy(row.createdAt)}</p></div>
-        <button type="button" className="btn btn-primary btn-sm !py-1" onClick={() => navigate(`/batches/${row.id}`)}><Icon name="search" /> Open</button>
+        <button type="button" className="btn btn-primary btn-sm !py-1" onClick={() => morph(cardOf(row.id), () => navigate(`/batches/${row.id}`), '[data-batch-open]')}><Icon name="search" /> Open</button>
       </div>
       <div className="rule space-y-3 p-4">
         <dl className="space-y-3">
@@ -77,7 +80,7 @@ const Selected: React.FC<{ row?: Row }> = ({ row }) => {
         {user.role === 'super_admin' && row.state !== 'live' && <button type="button" className="btn btn-primary w-full" onClick={() => setState('live', 'Batch restored.')}>Restore batch</button>}
         {user.role === 'super_admin' && row.state === 'live' && row.stage === 'REWARD CREDITED' && <button type="button" className="btn btn-outline w-full" onClick={() => setArchive(true)}><Icon name="archive" /> Archive batch</button>}
       </div>
-      {archive && <Confirm text="Move this completed batch to the archive? You can restore it later." yes="Archive" onYes={() => setState('archived', 'Batch archived.')} onClose={() => setArchive(false)} />}
+      {archive && <Confirm text="Move this completed batch to the archive? You can restore it later." yes="Archive" onYes={() => setState('archived', 'Batch archived.', () => setState('live', 'Batch restored.'))} onClose={() => setArchive(false)} />}
     </>
   );
 };
@@ -125,6 +128,7 @@ export const BatchesPage: React.FC = () => {
   const stats: [string, number][] = isSuper
     ? [['Open reviews', sum((r) => r.info.validatorPending)], ['Total batches', live.length], ['Total surveys', sum((r) => r.info.total)], ['Review flags', live.filter((r) => r.info.rejected || r.info.duplicates).length]]
     : [[`${user.roleLabel} pending`, sum((r) => (mineActive(r) ? (isAdmin ? r.info.adminPending : r.info.validatorPending) : 0))], ['Total batches', live.length], ['Total surveys', sum((r) => r.info.total)], ['Review flags', live.filter((r) => r.info.rejected || r.info.duplicates).length]];
+  const open = (id: string) => morph(cardOf(id), () => navigate(`/batches/${id}`), '[data-batch-open]');
   const go = (key: string) => { setParams(key === tabs[0][0] ? {} : { tab: key }); setSelected(''); };
   const inRevaluation = tab === 'revaluation';
 
@@ -150,19 +154,20 @@ export const BatchesPage: React.FC = () => {
         )}
       </div>
       {inRevaluation ? <div className="card p-4"><ReevaluationList mine /></div> : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,29%)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,29%)]">
           <div className="card flex flex-col lg:h-[620px]">
             <div className="flex items-center gap-4 p-3" style={{ borderBottom: '1px solid var(--line)' }}>
               <div className="relative flex-1 sm:max-w-[52%]"><Icon name="search" className="muted absolute left-3 top-2" /><input className="field !pl-10" aria-label="Search batches" placeholder="Search batch, surveyor, reviewer" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
               <span className="muted mx-auto hidden text-sm font-medium sm:inline">{list.length} results</span>
               <button type="button" className="btn btn-outline btn-icon" aria-label="Refresh batches" onClick={refresh}><Icon name="arrow-clockwise" /></button>
             </div>
-            <div className="flex-1 space-y-2 overflow-y-auto p-3" data-elastic="">
+            <div className="flex-1 overflow-y-auto p-3" data-elastic="">
+              <Slide at={[...tabs.map(([k]) => k), 'removed', 'archived'].indexOf(tab)} className="cascade space-y-2">
               {loading ? <Skeleton label="Loading batches" /> : list.length === 0 ? <Empty title="No matching batches" text="Change the tab or search text." /> : list.map((r) => {
                 const { info } = r;
                 const ready = !isSuper && mineActive(r) && info.pending === 0;
                 return (
-                  <button key={r.id} type="button" className={`row-card ${current?.id === r.id ? 'on' : ''}`} onDoubleClick={() => navigate(`/batches/${r.id}`)} onClick={(e) => (e.detail === 0 && current?.id === r.id ? navigate(`/batches/${r.id}`) : setSelected(r.id))}>
+                  <button key={r.id} type="button" data-batch={r.id} className={`row-card ${current?.id === r.id ? 'on' : ''}`} onDoubleClick={() => open(r.id)} onClick={(e) => (e.detail === 0 && current?.id === r.id ? open(r.id) : setSelected(r.id))}>
                     <span className="flex items-start justify-between gap-2"><span className="id font-medium">{r.id}</span><span className={`badge ${badge(info.workflow)}`}>{info.workflow}</span></span>
                     <span className="muted block text-sm">{info.surveyor}</span>
                     <span className="muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -174,6 +179,7 @@ export const BatchesPage: React.FC = () => {
                   </button>
                 );
               })}
+              </Slide>
             </div>
           </div>
           <div className={`card overflow-y-auto lg:h-[620px] ${current ? '' : 'p-2'}`}><Selected key={current?.id} row={current} /></div>

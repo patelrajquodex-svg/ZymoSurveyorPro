@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useMemo, useState } from 'react';
+import { Accordion } from './Motion';
 import { nowIso, surveyKind, surveyTitle } from '../data/model';
 import type { DuplicateStatus, Survey } from '../data/types';
 import { useApp, useUser } from '../store/AppContext';
@@ -130,7 +131,7 @@ export const SurveyDetails: React.FC<{ survey: Survey; editable?: boolean }> = (
       {s.reason && <Pair label="Rejection reason">{s.reason}</Pair>}
       {s.comment && <Pair label="Validator comment">{s.comment}</Pair>}
       {s.classification.length > 0 && (
-        <details className="rule pt-4"><summary className="cursor-pointer">Classification History</summary><ol className="ml-7 mt-1 list-decimal text-[.95rem]">{s.classification.map((c) => <li key={c}>{c}</li>)}</ol></details>
+        <Accordion title="Classification History"><ol className="ml-7 pt-1 list-decimal text-[.95rem]">{s.classification.map((c) => <li key={c}>{c}</li>)}</ol></Accordion>
       )}
       {classify && <ClassificationModal survey={s} onClose={() => setClassify(false)} />}
     </div>

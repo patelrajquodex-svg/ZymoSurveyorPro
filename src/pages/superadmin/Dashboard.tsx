@@ -93,7 +93,7 @@ export const SuperAdminDashboard: React.FC = () => {
     <div className="page-wide railed">
       <RoadRail sections={RAIL} />
       <div id="overview" className="card overview">
-        <div className="flex max-w-xl flex-col items-start"><div><p className="eyebrow">Super admin overview</p><h1 className="title mt-1">Platform control room</h1><p className="sub mt-1">Monitor survey volume, verification quality, rewards, regions, and team activity from one place.</p></div>
+        <div className="flex max-w-xl flex-col items-start"><div className="page-title"><p className="eyebrow">Super admin overview</p><h1 className="title mt-1">Platform control room</h1><p className="sub mt-1">Monitor survey volume, verification quality, rewards, regions, and team activity from one place.</p></div>
           <button type="button" className="btn btn-light mt-5" onClick={() => setSettings(true)}><Icon name="gear" /> Dashboard settings</button></div>
         <SurveyRoad db={db} batches={db.batches.filter((b) => b.state !== 'removed')} />
       </div>
